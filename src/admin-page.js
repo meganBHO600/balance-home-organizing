@@ -47,6 +47,8 @@ export function adminPage(user) {
   .links-row{display:grid;grid-template-columns:1fr 1.6fr auto;gap:.5rem;align-items:start}
   .preview{border:1px dashed var(--line);border-radius:6px;padding:1rem;margin-top:.5rem;max-height:420px;overflow:auto;background:#fff}
   .preview h2{font-size:1.3rem}.preview h3{font-size:1.1rem}.preview img{max-width:100%;height:auto;border-radius:6px}
+  .upload{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;margin:-.3rem 0 .9rem}
+  .upload button[disabled]{opacity:.55;cursor:progress}
   details{margin-bottom:.9rem}summary{cursor:pointer;font-size:.8rem;font-weight:600}
 </style>
 </head>
@@ -73,6 +75,11 @@ export function adminPage(user) {
 
         <label for="body_md">Post <span class="hint">— paste straight from ChatGPT. Markdown formatting is kept.</span></label>
         <textarea id="body_md" placeholder="Paste your post here…"></textarea>
+        <div class="upload">
+          <button type="button" class="ghost" id="addphoto">+ Add a photo to the post</button>
+          <span class="hint">Click in the post where the photo should go first.</span>
+          <input type="file" id="photofile" accept="image/*" hidden />
+        </div>
 
         <details>
           <summary>Preview</summary>
@@ -83,7 +90,12 @@ export function adminPage(user) {
           <summary>Image, address and summary</summary>
           <div style="margin-top:.8rem">
             <label for="thumb">Main image <span class="hint">— the picture that shows on the blog list and on Pinterest</span></label>
-            <input id="thumb" placeholder="assets/img/posts/my-photo.jpg or a full https:// address" />
+            <div class="upload">
+              <button type="button" class="ghost" id="addthumb">Upload main image</button>
+              <span class="hint">Left empty, the first photo in the post is used.</span>
+              <input type="file" id="thumbfile" accept="image/*" hidden />
+            </div>
+            <input id="thumb" placeholder="Filled in when you upload. A full https:// address also works." />
             <label for="slug">Web address <span class="hint">— filled in from the title; change only if you need to</span></label>
             <input id="slug" placeholder="5-pantry-essentials-for-busy-families" />
             <label for="excerpt">Summary <span class="hint">— shown on Pinterest and in Google. Left blank, it uses your opening lines.</span></label>
@@ -119,6 +131,7 @@ export function adminPage(user) {
 const $ = (id) => document.getElementById(id);
 const api = '/api/admin/posts';
 let current = null;
+let live = false; // is the post open in the editor on the site right now?
 
 function say(msg, bad) {
   const s = $('status');
@@ -164,6 +177,7 @@ function collectLinks() {
 
 function blank() {
   current = null;
+  live = false;
   $('orig_slug').value = '';
   for (const id of ['title', 'body_md', 'thumb', 'slug', 'excerpt', 'pin_url']) $(id).value = '';
   $('links').innerHTML = '';
@@ -176,6 +190,7 @@ async function load(slug) {
   if (!r.ok) return say('Could not open that post.', true);
   const { post } = await r.json();
   current = post;
+  live = post.status === 'published';
   $('orig_slug').value = post.slug;
   $('title').value = post.title || '';
   $('body_md').value = post.body_md || '';
@@ -187,7 +202,7 @@ async function load(slug) {
   try { JSON.parse(post.amazon_links || '[]').forEach(linkRow); } catch {}
   if (!post.body_md && post.body_html) {
     $('preview').innerHTML = post.body_html;
-    say('This post came across from the old site, so the editor box is empty. Its page is unchanged — paste new text only if you want to rewrite it.');
+    say('This post came across from the old site, so the editor box is empty. Its text is safe: saving keeps it as it is. Paste new text only if you want to rewrite it.');
   }
   window.scrollTo(0, 0);
 }
@@ -195,6 +210,8 @@ async function load(slug) {
 async function save(status) {
   const title = $('title').value.trim();
   if (!title) return say('Give the post a title first.', true);
+  if (status === 'draft' && live &&
+      !confirm('This post is live on the site. Saving it as a draft takes it off the site until you publish it again.\\n\\nTo keep it live, press Cancel and use Publish instead.')) return;
   const payload = {
     title,
     slug: $('slug').value.trim() || slugify(title),
@@ -215,6 +232,7 @@ async function save(status) {
   if (!r.ok) return say(out.error || 'That did not save.', true);
   $('orig_slug').value = out.slug;
   $('slug').value = out.slug;
+  live = status === 'published';
   say(status === 'published' ? 'Published — it is live on the site now.' : 'Draft saved.');
   loadList();
 }
@@ -236,6 +254,78 @@ $('del').onclick = async () => {
   blank(); loadList();
 };
 $('addlink').onclick = () => linkRow();
+
+// --- photos -----------------------------------------------------------------
+// Phone photos are several MB. Shrink to a web-sized JPEG in the browser first:
+// faster pages for visitors, and small enough to store.
+async function shrink(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file); }
+  catch { throw new Error('This browser could not open that photo. Save it as a JPG or PNG and try again.'); }
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * scale);
+  c.height = Math.round(bmp.height * scale);
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; // see-through PNG areas would otherwise turn black
+  g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(bmp, 0, 0, c.width, c.height);
+  for (const q of [0.85, 0.7, 0.55]) {
+    const blob = await new Promise((done) => c.toBlob(done, 'image/jpeg', q));
+    if (blob && blob.size <= 1400000) return blob;
+  }
+  throw new Error('That photo is too large to upload.');
+}
+
+async function upload(file, button) {
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Uploading…';
+  try {
+    const blob = await shrink(file);
+    const r = await fetch('/api/admin/media', {
+      method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob,
+    });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok || !out.path) throw new Error(out.error || 'That photo did not upload. Try again.');
+    return out.path;
+  } catch (err) {
+    say(err.message, true);
+    return null;
+  } finally {
+    button.disabled = false;
+    button.textContent = label;
+  }
+}
+
+$('addphoto').onclick = () => $('photofile').click();
+$('photofile').onchange = async (ev) => {
+  const file = ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+  const box = $('body_md');
+  const at = box.selectionStart ?? box.value.length;
+  const path = await upload(file, $('addphoto'));
+  if (!path) return;
+  const about = (prompt('Describe the photo in a few words. Google and screen readers use this.', $('title').value.trim()) || $('title').value.trim() || 'Photo')
+    .replace(/[\\[\\]]/g, '');
+  const before = box.value.slice(0, at).replace(/\\s+$/, '');
+  const after = box.value.slice(at).replace(/^\\s+/, '');
+  box.value = (before ? before + '\\n\\n' : '') + '![' + about + '](' + path + ')' + (after ? '\\n\\n' + after : '\\n');
+  box.dispatchEvent(new Event('input'));
+  say('Photo added. Open Preview to see it.');
+};
+
+$('addthumb').onclick = () => $('thumbfile').click();
+$('thumbfile').onchange = async (ev) => {
+  const file = ev.target.files[0];
+  ev.target.value = '';
+  if (!file) return;
+  const path = await upload(file, $('addthumb'));
+  if (!path) return;
+  $('thumb').value = path.replace(/^\\//, '');
+  say('Main image uploaded. Save or publish to keep it.');
+};
 $('title').addEventListener('blur', () => {
   if (!$('slug').value.trim() && $('title').value.trim()) $('slug').value = slugify($('title').value);
 });

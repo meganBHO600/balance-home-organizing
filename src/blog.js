@@ -69,6 +69,83 @@ function postHead(post, origin) {
   ].filter(Boolean).join('\n');
 }
 
+/** Site-relative image path as seen from the site root ("media/x.jpg"), or an absolute URL. */
+function imgSrc(path, prefix = '') {
+  if (!path) return '';
+  if (/^https?:\/\//i.test(path)) return path;
+  return prefix + path.replace(/^(?:\.\.\/|\/)+/, '');
+}
+
+/**
+ * The Amazon products Megan lists in the editor, shown at the end of the post.
+ * The disclosure line is her own wording from the existing posts; Amazon
+ * requires one wherever affiliate links appear.
+ */
+export function productsBlock(post) {
+  let links = [];
+  try { links = JSON.parse(post.amazon_links || '[]'); } catch { links = []; }
+  links = (Array.isArray(links) ? links : []).filter((l) => l && /^https?:\/\//i.test(l.url || ''));
+  if (!links.length) return '';
+  const items = links
+    .map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener sponsored">${esc(l.label || 'View on Amazon')}</a></li>`)
+    .join('\n');
+  return `<h2>Products in this post</h2>
+<ul>
+${items}
+</ul>
+<p><em>Disclosure: I&#39;m a participant in the Amazon Associates Program.</em></p>`;
+}
+
+/**
+ * The Blog page is a static file listing the posts that existed at build time.
+ * This adds a card for every published post that is not already on it (or on
+ * the static "older posts" page), newest first, so a post Megan publishes
+ * shows up without a rebuild. Any failure returns the static page untouched.
+ */
+export async function withNewPosts(env, request, res) {
+  const type = res.headers.get('content-type') || '';
+  if (res.status !== 200 || !type.includes('text/html')) return res;
+  const page = await res.text();
+  const headers = new Headers(res.headers);
+  headers.delete('etag');
+  headers.delete('content-length');
+  const plain = () => new Response(page, { status: 200, headers });
+  try {
+    const marker = '<div class="post-grid">';
+    const at = page.indexOf(marker);
+    if (at < 0) return plain();
+
+    const olderRes = await env.ASSETS.fetch(new Request(new URL('/blog-older', request.url)));
+    if (olderRes.status !== 200) return plain();
+    const known = page + (await olderRes.text());
+
+    const r = await env.DB.prepare(
+      `SELECT slug, title, thumb FROM posts
+        WHERE status = 'published' ORDER BY published_at DESC`
+    ).all();
+    const fresh = (r.results || []).filter((p) => !known.includes(`blog/${p.slug}.html"`));
+    if (!fresh.length) return plain();
+
+    const cards = fresh.map((p) => {
+      const src = imgSrc(p.thumb);
+      const pic = src
+        ? `<img src="${esc(src)}" alt="${esc(p.title)}" loading="lazy" decoding="async" />`
+        : '';
+      return `<a href="blog/${esc(p.slug)}.html">
+  <figure>${pic}</figure>
+  <h2>${esc(p.title)}</h2>
+</a>`;
+    }).join('\n');
+
+    headers.set('cache-control', 'public, max-age=60');
+    const cut = at + marker.length;
+    return new Response(page.slice(0, cut) + '\n' + cards + page.slice(cut), { status: 200, headers });
+  } catch (err) {
+    console.error('blog list fell back to static:', err && err.message);
+    return plain();
+  }
+}
+
 export async function renderPost(env, slug, origin) {
   const post = await env.DB.prepare(
     `SELECT * FROM posts WHERE slug = ? AND status = 'published'`
@@ -108,6 +185,7 @@ export async function renderPost(env, slug, origin) {
   </header>
   <div class="post__body">
 ${post.body_html}
+${productsBlock(post)}
   </div>
   ${termLinks ? `<p class="post__terms">${termLinks}</p>` : ''}
   <p class="post__back"><a href="../blog.html">&larr; All tips</a></p>

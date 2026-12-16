@@ -9,6 +9,7 @@
  * disabled in wrangler.jsonc so there is no route that bypasses Access.
  */
 import { markdownToHtml, autoExcerpt, slugify } from './markdown.js';
+import { saveMedia } from './media.js';
 
 const ALLOWED = ['megan@balancehomeorganizing.com', 'jason.mossuto@gmail.com'];
 
@@ -78,6 +79,17 @@ export async function handleAdminApi(request, env, url) {
   if (!user) return json({ error: 'Not authorised.' }, 403);
   await ensureSchema(env);
 
+  if (url.pathname === '/api/admin/media') {
+    if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+    try {
+      const out = await saveMedia(env, request);
+      return out.error ? json({ error: out.error }, out.status) : json({ ok: true, path: out.path });
+    } catch (err) {
+      console.error('photo upload failed:', err && err.message);
+      return json({ error: 'That photo did not upload. Try again.' }, 500);
+    }
+  }
+
   const m = url.pathname.match(/^\/api\/admin\/posts(?:\/([^/]+))?$/);
   if (!m) return json({ error: 'Not found.' }, 404);
   const slug = m[1] ? decodeURIComponent(m[1]) : null;
@@ -104,9 +116,28 @@ export async function handleAdminApi(request, env, url) {
     const title = String(data.title || '').trim();
     if (!title) return json({ error: 'A title is required.' }, 400);
 
+    const existing = method === 'PUT'
+      ? await env.DB.prepare('SELECT * FROM posts WHERE slug = ?').bind(slug).first()
+      : null;
+    if (method === 'PUT' && !existing) return json({ error: 'Not found.' }, 404);
+
     const bodyMd = String(data.body_md || '');
-    const bodyHtml = markdownToHtml(bodyMd);
+    // The 37 posts brought over from the old site have a body but no Markdown,
+    // so they open with an empty editor box. Saving one like that (to add a
+    // photo or product, say) must keep its text rather than blank the page.
+    const keepImported = existing && !bodyMd.trim() && !existing.body_md && existing.body_html;
+    const bodyHtml = keepImported ? existing.body_html : markdownToHtml(bodyMd);
     const excerpt = String(data.excerpt || '').trim() || autoExcerpt(bodyHtml);
+
+    // Stored site-relative ("media/x.jpg") like the imported posts. With no main
+    // image chosen, the first photo in the post is used so the Blog page and
+    // Pinterest never get an empty card.
+    const rel = (p) => (/^https?:\/\//i.test(p) ? p : p.replace(/^(?:\.\.\/|\/)+/, ''));
+    let thumb = rel(String(data.thumb || '').trim());
+    if (!thumb) {
+      const first = bodyHtml.match(/<img[^>]+src="([^"]+)"/i);
+      if (first) thumb = rel(first[1]);
+    }
     const newSlug = slugify(data.slug || title);
     const status = data.status === 'published' ? 'published' : 'draft';
     const now = Date.now();
@@ -122,13 +153,11 @@ export async function handleAdminApi(request, env, url) {
         `INSERT INTO posts (slug, title, excerpt, body_md, body_html, thumb, author, status,
                             published_at, created_at, updated_at, pin_url, amazon_links)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      ).bind(newSlug, title, excerpt, bodyMd, bodyHtml, data.thumb || null,
+      ).bind(newSlug, title, excerpt, bodyMd, bodyHtml, thumb || null,
              data.author || 'Megan Mossuto', status,
              status === 'published' ? (data.published_at || now) : null,
              now, now, data.pin_url || null, amazon).run();
     } else {
-      const existing = await env.DB.prepare('SELECT * FROM posts WHERE slug = ?').bind(slug).first();
-      if (!existing) return json({ error: 'Not found.' }, 404);
       if (newSlug !== slug) {
         const clash = await env.DB.prepare('SELECT 1 FROM posts WHERE slug = ?').bind(newSlug).first();
         if (clash) return json({ error: `A post with the address “${newSlug}” already exists.` }, 409);
@@ -137,7 +166,7 @@ export async function handleAdminApi(request, env, url) {
         `UPDATE posts SET slug = ?, title = ?, excerpt = ?, body_md = ?, body_html = ?, thumb = ?,
                           status = ?, published_at = ?, updated_at = ?, pin_url = ?, amazon_links = ?
          WHERE slug = ?`
-      ).bind(newSlug, title, excerpt, bodyMd, bodyHtml, data.thumb || null, status,
+      ).bind(newSlug, title, excerpt, bodyMd, bodyHtml, thumb || null, status,
              status === 'published' ? (existing.published_at || data.published_at || now) : null,
              now, data.pin_url || null, amazon, slug).run();
     }

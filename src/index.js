@@ -11,7 +11,8 @@
  * Required secret:  RESEND_API_KEY
  */
 
-import { renderPost } from './blog.js';
+import { renderPost, withNewPosts } from './blog.js';
+import { serveMedia } from './media.js';
 import { adminUser, adminDenied, handleAdminApi } from './admin.js';
 import { adminPage } from './admin-page.js';
 import { markdownToHtml } from './markdown.js';
@@ -123,6 +124,23 @@ async function handle(request, env, ctx) {
         // to a visitor — the static copy of every post is still deployed.
         console.error('blog render fell back to static:', post[1], err.message);
       }
+    }
+
+    // The Blog page is static; add any post published since the last build.
+    if (/^\/blog(?:\.html|\/)?$/i.test(url.pathname) && env.DB && request.method === 'GET') {
+      // Ask for the page unconditionally: a "304 Not Modified" for the static
+      // file would leave a returning visitor on a copy without the new post.
+      const headers = new Headers(request.headers);
+      headers.delete('if-none-match');
+      headers.delete('if-modified-since');
+      const fresh = new Request(request.url, { method: 'GET', headers });
+      return withNewPosts(env, fresh, await env.ASSETS.fetch(fresh));
+    }
+
+    // Photos Megan uploads from the editor.
+    const media = url.pathname.match(/^\/media\/([a-z0-9]{8,40})\.(?:jpg|png|webp|gif)$/);
+    if (media && env.DB && request.method === 'GET') {
+      return serveMedia(env, media[1]);
     }
 
     // --- admin -------------------------------------------------------------
