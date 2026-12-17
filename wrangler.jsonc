@@ -10,6 +10,8 @@
   "workers_dev": false,
   "preview_urls": true,
   "observability": { "enabled": true },
+  // src/admin-editor.html is the editor screen, imported by the Worker as text.
+  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }],
   // Blog posts live here so Megan can publish without a git push or rebuild.
   // database_id is filled in after creating the database in the dashboard.
   "d1_databases": [

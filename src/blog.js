@@ -9,6 +9,7 @@
  * working before and during the migration.
  */
 import chrome from './chrome.json';
+import { isAmazon } from './sanitize.js';
 
 const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) =>
@@ -92,8 +93,24 @@ export function productsBlock(post) {
   return `<h2>Products in this post</h2>
 <ul>
 ${items}
-</ul>
-<p><em>Disclosure: I&#39;m a participant in the Amazon Associates Program.</em></p>`;
+</ul>`;
+}
+
+/**
+ * Amazon requires a disclosure wherever affiliate links appear. Megan can put
+ * Amazon links anywhere in a post now, so this adds the line (her own wording
+ * from the existing posts) whenever a post links to Amazon and does not already
+ * say so itself.
+ */
+export function disclosure(post) {
+  const body = String(post.body_html || '');
+  let listed = [];
+  try { listed = JSON.parse(post.amazon_links || '[]'); } catch { listed = []; }
+  const inBody = [...body.matchAll(/<a\s[^>]*href="([^"]+)"/gi)].some((m) => isAmazon(m[1].replace(/&amp;/g, '&')));
+  const inList = (Array.isArray(listed) ? listed : []).some((l) => l && isAmazon(l.url || ''));
+  if (!inBody && !inList) return '';
+  if (/amazon associate|affiliate link|affiliate program|commission/i.test(body.replace(/<[^>]+>/g, ' '))) return '';
+  return `<p class="post__disclosure"><em>Disclosure: I&#39;m a participant in the Amazon Associates Program.</em></p>`;
 }
 
 /**
@@ -151,6 +168,28 @@ export async function renderPost(env, slug, origin) {
     `SELECT * FROM posts WHERE slug = ? AND status = 'published'`
   ).bind(slug).first();
   if (!post) return null;
+  return html(await postPage(env, post, origin));
+}
+
+/**
+ * The editor's Preview: the real post page, built from what is in the editor
+ * right now, saved or not. Only ever reached through /admin, behind sign-in.
+ */
+export async function renderPreview(env, post, origin) {
+  let page = await postPage(env, post, origin, true);
+  // The page's links are written relative to /blog/<slug>; preview is served
+  // from /admin/preview, so point them back where they expect to be.
+  page = page.replace(/<head>/i, `<head>\n<base href="${esc(origin)}/blog/${esc(post.slug || 'preview')}" />\n<meta name="robots" content="noindex" />`);
+  page = page.replace(/<body([^>]*)>/i, `<body$1>
+<div style="position:sticky;top:0;z-index:1000;background:#4a433a;color:#fff;font:500 14px/1.4 Montserrat,system-ui,sans-serif;padding:10px 16px;text-align:center">
+Preview. Only you can see this page. Close this tab to go back to the editor.</div>`);
+  return new Response(page, {
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+  });
+}
+
+async function postPage(env, post, origin, preview = false) {
+  const slug = post.slug;
 
   const terms = await env.DB.prepare(
     `SELECT t.kind, t.name, t.slug FROM terms t
@@ -165,8 +204,10 @@ export async function renderPost(env, slug, origin) {
   ).all();
   const list = neighbours.results || [];
   const i = list.findIndex((p) => p.slug === slug);
+  // a draft being previewed is not in the list yet: it will be the newest post
   const newer = i > 0 ? list[i - 1] : null;
-  const older = i >= 0 && i < list.length - 1 ? list[i + 1] : null;
+  const older = i >= 0 ? (i < list.length - 1 ? list[i + 1] : null) : (preview && list[0]) || null;
+  const when = post.published_at || Date.now();
 
   const termLinks = (terms.results || [])
     .map((t) => `<a href="${t.kind}/${esc(t.slug)}.html">${esc(t.name)}</a>`)
@@ -179,23 +220,24 @@ export async function renderPost(env, slug, origin) {
 
   const body = `<article class="post">
   <header class="post__header">
-    <p class="post__meta"><time datetime="${new Date(post.published_at).toISOString().slice(0, 10)}">${fmtDate(post.published_at)}</time>
+    <p class="post__meta"><time datetime="${new Date(when).toISOString().slice(0, 10)}">${fmtDate(when)}</time>
       ${post.author ? '&middot; ' + esc(post.author) : ''}</p>
     <h1>${esc(post.title)}</h1>
   </header>
   <div class="post__body">
 ${post.body_html}
 ${productsBlock(post)}
+${disclosure(post)}
   </div>
   ${termLinks ? `<p class="post__terms">${termLinks}</p>` : ''}
   <p class="post__back"><a href="../blog.html">&larr; All tips</a></p>
   ${nav ? `<nav class="post-nav" aria-label="More posts">${nav}</nav>` : ''}
 </article>`;
 
-  return html(shell('post', {
+  return shell('post', {
     title: `${post.title} — Balance Home Organizing`,
     description: (post.excerpt || post.title).slice(0, 180),
     headExtra: postHead(post, origin),
     body,
-  }));
+  });
 }

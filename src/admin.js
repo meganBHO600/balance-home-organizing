@@ -10,6 +10,8 @@
  */
 import { markdownToHtml, autoExcerpt, slugify } from './markdown.js';
 import { saveMedia } from './media.js';
+import { sanitizeHtml } from './sanitize.js';
+import { renderPreview } from './blog.js';
 
 const ALLOWED = ['megan@balancehomeorganizing.com', 'jason.mossuto@gmail.com'];
 
@@ -90,6 +92,30 @@ export async function handleAdminApi(request, env, url) {
     }
   }
 
+  // The editor's Preview button: the real post page from what is on screen now.
+  // Nothing is saved.
+  if (url.pathname === '/api/admin/render') {
+    if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+    let data;
+    try { data = await request.json(); } catch { return json({ error: 'Bad request body.' }, 400); }
+    const bodyHtml = typeof data.body_html === 'string'
+      ? sanitizeHtml(data.body_html)
+      : markdownToHtml(String(data.body_md || ''));
+    const pSlug = slugify(data.slug || data.title || 'preview');
+    const saved = await env.DB.prepare('SELECT * FROM posts WHERE slug = ?').bind(pSlug).first();
+    const firstImg = bodyHtml.match(/<img[^>]+src="([^"]+)"/i);
+    return renderPreview(env, {
+      slug: pSlug,
+      title: String(data.title || '').trim() || 'Untitled post',
+      body_html: bodyHtml,
+      excerpt: String(data.excerpt || '').trim() || autoExcerpt(bodyHtml),
+      thumb: String(data.thumb || '').trim() || (firstImg ? firstImg[1] : ''),
+      author: (saved && saved.author) || 'Megan Mossuto',
+      published_at: (saved && saved.published_at) || null,
+      amazon_links: JSON.stringify(Array.isArray(data.amazon_links) ? data.amazon_links.filter((l) => l && l.url) : []),
+    }, url.origin);
+  }
+
   const m = url.pathname.match(/^\/api\/admin\/posts(?:\/([^/]+))?$/);
   if (!m) return json({ error: 'Not found.' }, 404);
   const slug = m[1] ? decodeURIComponent(m[1]) : null;
@@ -121,12 +147,19 @@ export async function handleAdminApi(request, env, url) {
       : null;
     if (method === 'PUT' && !existing) return json({ error: 'Not found.' }, 404);
 
-    const bodyMd = String(data.body_md || '');
-    // The 37 posts brought over from the old site have a body but no Markdown,
-    // so they open with an empty editor box. Saving one like that (to add a
-    // photo or product, say) must keep its text rather than blank the page.
-    const keepImported = existing && !bodyMd.trim() && !existing.body_md && existing.body_html;
-    const bodyHtml = keepImported ? existing.body_html : markdownToHtml(bodyMd);
+    // The visual editor sends finished HTML (body_html). Markdown (body_md) is
+    // still accepted so nothing that posts the old way breaks.
+    const fromEditor = typeof data.body_html === 'string';
+    const bodyMd = fromEditor ? '' : String(data.body_md || '');
+    let bodyHtml;
+    if (fromEditor) {
+      bodyHtml = sanitizeHtml(data.body_html);
+    } else {
+      // An imported post has HTML but no Markdown. A Markdown save with an empty
+      // box must keep its text rather than blank the page.
+      const keepImported = existing && !bodyMd.trim() && !existing.body_md && existing.body_html;
+      bodyHtml = keepImported ? existing.body_html : markdownToHtml(bodyMd);
+    }
     const excerpt = String(data.excerpt || '').trim() || autoExcerpt(bodyHtml);
 
     // Stored site-relative ("media/x.jpg") like the imported posts. With no main

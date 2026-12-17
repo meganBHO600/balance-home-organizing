@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Write a post — Balance Home Organizing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" />
+<style>
+  :root{--ink:#4a433a;--accent:#b23b24;--accent-600:#94311e;--bg:#f5f6f4;--line:color-mix(in srgb,#4a433a 16%,transparent);--warm:#eee0cb;--soft:#fbfbfa}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Montserrat,system-ui,sans-serif;line-height:1.6;font-size:15px}
+  header.top{display:flex;align-items:center;gap:1rem;padding:.9rem 1.5rem;border-bottom:1px solid var(--line);background:#fff}
+  header.top h1{font-size:1.05rem;font-weight:600;margin:0}
+  header.top .who{margin-left:auto;font-size:.8rem;opacity:.7}
+  .wrap{max-width:1180px;margin:0 auto;padding:1.5rem 1.5rem 7rem}
+  .cols{display:grid;grid-template-columns:280px minmax(0,1fr);gap:1.5rem;align-items:start}
+  @media(max-width:900px){.cols{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:1.1rem}
+  .side{position:sticky;top:1rem}
+  @media(max-width:900px){.side{position:static}}
+  h2.label,label{display:block;font-size:.8rem;font-weight:600;margin:0 0 .35rem;letter-spacing:.02em}
+  .hint{font-weight:400;opacity:.7;font-size:.8rem}
+  input[type=text],input[type=url],textarea{width:100%;font:inherit;font-size:.9rem;color:var(--ink);background:var(--soft);
+    border:1px solid color-mix(in srgb,#4a433a 30%,transparent);border-radius:6px;padding:.55rem .65rem}
+  textarea{resize:vertical;line-height:1.6}
+  input:focus,textarea:focus{outline:2px solid var(--ink);outline-offset:1px}
+  button{font:inherit;font-size:.82rem;font-weight:600;padding:.6rem 1.05rem;border:1px solid transparent;border-radius:6px;cursor:pointer;color:var(--ink);background:#fff}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  button[disabled]{opacity:.55;cursor:progress}
+  .primary{background:var(--accent);color:#fff}.primary:hover{background:var(--accent-600)}
+  .ghost{background:#fff;color:var(--accent);border-color:var(--accent)}.ghost:hover{background:var(--accent);color:#fff}
+  .plain{border-color:var(--line)}.plain:hover{background:var(--warm)}
+  .danger{color:#8a3d29;border-color:color-mix(in srgb,#8a3d29 40%,transparent)}.danger:hover{background:#f7e6e1}
+
+  /* post list */
+  #new{width:100%;margin-bottom:.9rem;padding:.75rem}
+  ul.posts{list-style:none;margin:0;padding:0;max-height:calc(100vh - 11rem);overflow:auto}
+  ul.posts li{border-bottom:1px solid var(--line)}
+  ul.posts button{width:100%;text-align:left;border:0;border-radius:6px;padding:.65rem .5rem;font-weight:500;font-size:.85rem;line-height:1.4}
+  ul.posts button:hover{background:var(--warm)}
+  ul.posts button.current{background:var(--warm)}
+  .tag{display:inline-block;font-size:.62rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding:.05rem .4rem;border-radius:3px;margin-left:.4rem;vertical-align:middle}
+  .tag.draft{background:#f0e6d8;color:#8a6a3d}.tag.live{background:#dfe9e0;color:#3f5a45}
+
+  /* the page being written */
+  .state{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;font-size:.85rem;margin-bottom:.8rem;min-height:1.6rem}
+  .state .dot{width:.6rem;height:.6rem;border-radius:50%;background:#c9a45c;flex:none}
+  .state.live .dot{background:#4f8a5b}
+  .state a{color:var(--accent)}
+  .state .unsaved{margin-left:auto;font-size:.78rem;font-weight:600;color:#8a6a3d;visibility:hidden}
+  .state .unsaved.on{visibility:visible}
+  .page{padding:0;overflow:visible}
+  #title{display:block;width:100%;border:0;border-radius:10px 10px 0 0;background:#fff;font:inherit;font-size:clamp(24px,3vw,34px);line-height:1.2;
+    padding:1.5rem 28px .6rem;color:var(--ink)}
+  #title:focus{outline:none;background:var(--soft)}
+  #title::placeholder{color:color-mix(in srgb,#4a433a 40%,transparent)}
+  .toolbar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;padding:.5rem 22px;background:#fff;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .toolbar button{padding:.42rem .7rem;font-size:.8rem;border-color:var(--line);font-weight:500}
+  .toolbar button:hover{background:var(--warm)}
+  .toolbar button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .toolbar .sep{width:1px;height:1.4rem;background:var(--line);margin:0 .3rem}
+  .toolbar .strong{font-weight:600;color:var(--accent);border-color:var(--accent)}
+  .toolbar .strong:hover{background:var(--accent);color:#fff}
+  #frame{display:block;width:100%;height:440px;border:0;border-radius:0 0 10px 10px;background:#fff}
+
+  /* below the page */
+  .extras{display:grid;gap:1rem;margin-top:1rem}
+  .mainimg{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+  .mainimg .pic{width:132px;height:99px;border-radius:8px;background:#e4dcc8 center/cover no-repeat;flex:none;display:grid;place-items:center;
+    font-size:.72rem;text-align:center;color:#8a6a3d;padding:.4rem}
+  .mainimg .txt{flex:1 1 220px}
+  .mainimg .acts{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.5rem}
+  details{border-top:1px solid var(--line);padding-top:.8rem}
+  details:first-of-type{border-top:0;padding-top:0}
+  summary{cursor:pointer;font-size:.85rem;font-weight:600}
+  .field{margin-top:.9rem}
+  .links-row{display:grid;grid-template-columns:1fr 1.6fr auto;gap:.5rem;margin-bottom:.5rem}
+  @media(max-width:600px){.links-row{grid-template-columns:1fr}}
+
+  /* action bar */
+  .bar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(74,67,58,.08)}
+  .bar .in{max-width:1180px;margin:0 auto;padding:.75rem 1.5rem;display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+  .bar .right{margin-left:auto;display:flex;gap:.6rem}
+  .bar button{padding:.7rem 1.2rem}
+
+  /* messages and pop-ups */
+  #toast{position:fixed;left:50%;top:1rem;transform:translateX(-50%);z-index:60;max-width:min(92vw,560px);padding:.7rem 1rem;border-radius:8px;
+    font-size:.88rem;box-shadow:0 6px 24px rgba(0,0,0,.14);display:none}
+  #toast.show{display:block}
+  #toast.ok{background:#e4ece5;color:#2f5137}#toast.err{background:#f7e6e1;color:#8a3d29}
+  .pop{position:fixed;z-index:50;width:min(92vw,340px);background:#fff;border:1px solid var(--line);border-radius:10px;padding:.9rem;
+    box-shadow:0 10px 34px rgba(0,0,0,.18);display:none}
+  .pop.show{display:block}
+  .pop label{margin-top:.6rem}.pop label:first-child{margin-top:0}
+  .pop .acts{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem;align-items:center}
+  .pop .acts a{font-size:.8rem;color:var(--accent);margin-left:auto}
+  .sizes{display:flex;gap:.4rem}
+  .sizes button{flex:1;border-color:var(--line);padding:.45rem .3rem;font-weight:500}
+  .sizes button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Balance Home Organizing — posts</h1>
+  <span class="who">@@USER@@</span>
+</header>
+
+<div id="toast" role="status"></div>
+
+<div class="wrap">
+  <div class="cols">
+    <aside class="card side">
+      <button class="primary" id="new">+ New post</button>
+      <ul class="posts" id="list"><li style="padding:.7rem .5rem;opacity:.6">Loading…</li></ul>
+    </aside>
+
+    <section>
+      <div class="state" id="state">
+        <span class="dot"></span>
+        <span id="statetext">New post. Not saved yet.</span>
+        <span class="unsaved" id="unsaved">Unsaved changes</span>
+      </div>
+
+      <div class="card page">
+        <input id="title" type="text" placeholder="Post title" aria-label="Post title" autocomplete="off" />
+        <div class="toolbar" id="toolbar" role="toolbar" aria-label="Formatting">
+          <button type="button" data-block="p" title="Normal paragraph text">Normal</button>
+          <button type="button" data-block="h2" title="Section heading">Heading</button>
+          <button type="button" data-block="h3" title="Smaller heading">Small heading</button>
+          <span class="sep"></span>
+          <button type="button" data-cmd="bold" title="Bold"><b>B</b></button>
+          <button type="button" data-cmd="italic" title="Italic"><i>I</i></button>
+          <button type="button" data-cmd="insertUnorderedList" title="Bulleted list">• List</button>
+          <button type="button" data-cmd="insertOrderedList" title="Numbered list">1. List</button>
+          <span class="sep"></span>
+          <button type="button" class="strong" id="tb-link" title="Turn the highlighted words into a link">Link</button>
+          <button type="button" class="strong" id="tb-photo" title="Add a photo where the cursor is">Photo</button>
+          <span class="sep"></span>
+          <button type="button" data-cmd="undo" title="Undo">Undo</button>
+          <button type="button" data-cmd="redo" title="Redo">Redo</button>
+        </div>
+        <iframe id="frame" title="Your post"></iframe>
+      </div>
+
+      <div class="extras">
+        <div class="card">
+          <h2 class="label">Main photo <span class="hint">— shows on your Blog page and on Pinterest</span></h2>
+          <div class="mainimg">
+            <div class="pic" id="mainpic">No photo yet</div>
+            <div class="txt">
+              <div class="hint" id="mainhint">Add a photo to your post and the first one is used here.</div>
+              <div class="acts">
+                <button type="button" class="plain" id="pickmain">Choose a photo</button>
+                <button type="button" class="plain" id="resetmain" hidden>Use the first photo in the post</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <details>
+            <summary>Product list at the end of the post (optional)</summary>
+            <p class="hint" style="margin:.6rem 0">You can put links anywhere in your post with the Link button. Use this only if you also want a tidy list of products at the bottom.</p>
+            <div id="links"></div>
+            <button type="button" class="plain" id="addlink">+ Add a product</button>
+          </details>
+          <details>
+            <summary>Google and Pinterest details (optional)</summary>
+            <div class="field">
+              <label for="excerpt">Summary <span class="hint">— shown in Google and on Pinterest. Left blank, your opening lines are used.</span></label>
+              <textarea id="excerpt" rows="2"></textarea>
+            </div>
+            <div class="field">
+              <label for="pin_url">Pinterest pin address <span class="hint">— paste it here after you pin this post</span></label>
+              <input id="pin_url" type="url" placeholder="https://pinterest.com/pin/..." />
+            </div>
+            <div class="field">
+              <label for="slug">Web address <span class="hint">— made from the title. Change it only if you need to.</span></label>
+              <input id="slug" type="text" />
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="bar">
+  <div class="in">
+    <button type="button" class="ghost" id="preview">Preview</button>
+    <button type="button" class="ghost" id="save">Save draft</button>
+    <button type="button" class="primary" id="publish">Publish</button>
+    <div class="right">
+      <button type="button" class="plain" id="unpublish" hidden>Take off the site</button>
+      <button type="button" class="danger" id="del">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- link pop-up -->
+<div class="pop" id="linkpop" role="dialog" aria-label="Link">
+  <div id="linktextwrap">
+    <label for="linktext">Words to show</label>
+    <input id="linktext" type="text" placeholder="Clear pantry bins" />
+  </div>
+  <label for="linkurl">Link address</label>
+  <input id="linkurl" type="url" placeholder="Paste the link here" />
+  <div class="acts">
+    <button type="button" class="primary" id="linksave">Add link</button>
+    <button type="button" class="plain" id="linkremove" hidden>Remove link</button>
+    <a id="linkopen" href="#" target="_blank" rel="noopener" hidden>Open link</a>
+  </div>
+</div>
+
+<!-- photo pop-up -->
+<div class="pop" id="photopop" role="dialog" aria-label="Photo">
+  <label for="photoalt">Describe this photo <span class="hint">— helps Google find your post</span></label>
+  <input id="photoalt" type="text" placeholder="Labeled pantry bins" />
+  <label>Size</label>
+  <div class="sizes">
+    <button type="button" data-size="">Large</button>
+    <button type="button" data-size="size-m">Medium</button>
+    <button type="button" data-size="size-s">Small</button>
+  </div>
+  <div class="acts">
+    <button type="button" class="primary" id="photodone">Done</button>
+    <button type="button" class="danger" id="photoremove">Remove photo</button>
+  </div>
+</div>
+
+<input type="file" id="photofile" accept="image/*" hidden />
+<input type="file" id="mainfile" accept="image/*" hidden />
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const api = '/api/admin/posts';
+const frame = $('frame');
+let doc, ed;               // the editor's document and its editable area
+let origSlug = '';         // slug as saved; empty for a post not saved yet
+let live = false;          // is this post on the site right now?
+let dirty = false;
+let slugTouched = false;
+let thumb = '';            // chosen main photo; empty means "first photo in the post"
+let savedRange = null;
+let linkTarget = null, photoTarget = null;
+
+// ---------------------------------------------------------------- messages
+let toastTimer;
+function say(msg, bad) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'show ' + (bad ? 'err' : 'ok');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.className = ''), bad ? 9000 : 4500);
+}
+
+function markDirty() {
+  if (!dirty) { dirty = true; $('unsaved').classList.add('on'); }
+  refreshMain();
+}
+function markClean() { dirty = false; $('unsaved').classList.remove('on'); }
+addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+function slugify(t) {
+  return t.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+}
+
+function showState() {
+  const st = $('state'), tx = $('statetext');
+  st.classList.toggle('live', live);
+  tx.textContent = '';
+  if (live) {
+    tx.append('Live on your site. ');
+    const a = document.createElement('a');
+    a.href = '/blog/' + origSlug; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'View it';
+    tx.append(a);
+  } else {
+    tx.textContent = origSlug ? 'Draft. Only you can see it.' : 'New post. Not saved yet.';
+  }
+  $('save').hidden = live;
+  $('unpublish').hidden = !live;
+  $('publish').textContent = live ? 'Publish changes' : 'Publish';
+  $('del').hidden = !origSlug;
+}
+
+// ---------------------------------------------------------------- the editor page
+const EDITOR_PAGE = '<!doctype html><html><head><meta charset="utf-8"><base href="/blog/_editor">' +
+  '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">' +
+  '<link rel="stylesheet" href="/assets/css/styles.css">' +
+  '<style>html,body{background:#fff}body{margin:0;overflow:hidden}' +
+  '.post{max-width:none;margin:0;padding:18px 28px 36px}' +
+  '#ed{min-height:360px;outline:none}' +
+  '#ed.is-empty::before{content:"Type your post here, or paste it from ChatGPT.";color:rgba(74,67,58,.45);pointer-events:none;position:absolute}' +
+  '#ed img{cursor:pointer}#ed img.sel{outline:3px solid #b23b24;outline-offset:3px}' +
+  '#ed a{cursor:text}#ed figure.uploading{opacity:.5}' +
+  '</style></head><body><article class="post"><div class="post__body is-empty" id="ed" contenteditable="true" spellcheck="true"></div></article></body></html>';
+
+const ready = new Promise((done) => {
+  frame.addEventListener('load', () => {
+    doc = frame.contentDocument;
+    ed = doc.getElementById('ed');
+    try { doc.execCommand('defaultParagraphSeparator', false, 'p'); doc.execCommand('styleWithCSS', false, false); } catch {}
+    wireEditor();
+    done();
+  }, { once: true });
+  frame.srcdoc = EDITOR_PAGE;
+});
+
+function fit() {
+  const h = Math.max(440, doc.body.scrollHeight);
+  if (Math.abs(frame.offsetHeight - h) > 1) frame.style.height = h + 'px';
+}
+
+function refreshEmpty() {
+  const empty = !ed.textContent.trim() && !ed.querySelector('img,hr,li,table');
+  ed.classList.toggle('is-empty', empty);
+}
+
+function setBody(html) {
+  ed.innerHTML = html || '';
+  ed.querySelectorAll('img').forEach((im) => im.addEventListener('load', fit, { once: true }));
+  refreshEmpty(); fit(); refreshMain(); refreshToolbar();
+}
+
+// ---------------------------------------------------------------- cleaning what is typed or pasted
+const KEEP = { P:1,H2:1,H3:1,H4:1,H5:1,UL:1,OL:1,LI:1,BLOCKQUOTE:1,STRONG:1,EM:1,U:1,S:1,SUB:1,SUP:1,BR:1,HR:1,A:1,IMG:1,FIGURE:1,FIGCAPTION:1,
+  TABLE:1,THEAD:1,TBODY:1,TR:1,TH:1,TD:1 };
+const SWAP = { B:'STRONG', I:'EM', H1:'H2', H6:'H5', STRIKE:'S', DEL:'S' };
+const DROP = { SCRIPT:1,STYLE:1,META:1,LINK:1,TITLE:1,HEAD:1,IFRAME:1,OBJECT:1,EMBED:1,SVG:1,BUTTON:1,NOSCRIPT:1,TEMPLATE:1,SELECT:1,TEXTAREA:1,INPUT:1,VIDEO:1,AUDIO:1,CANVAS:1 };
+const BLOCK = { P:1,H2:1,H3:1,H4:1,H5:1,UL:1,OL:1,BLOCKQUOTE:1,HR:1,FIGURE:1,TABLE:1 };
+const BOXES = { DIV:1,SECTION:1,ARTICLE:1,MAIN:1,HEADER:1,FOOTER:1,ASIDE:1,PRE:1,CENTER:1,ADDRESS:1,DL:1,DT:1,DD:1,FORM:1,NAV:1 };
+
+function okUrl(u) {
+  const v = String(u || '').replace(/[\u0000- ]+/g, '');
+  const m = v.match(/^([a-z][a-z0-9+.-]*):/i);
+  return !!v && (!m || /^(https?|mailto|tel)$/i.test(m[1]));
+}
+
+function cleanInto(src, out) {
+  for (const n of [...src.childNodes]) {
+    if (n.nodeType === 3) { out.append(n.nodeValue.replace(/ /g, ' ')); continue; }
+    if (n.nodeType !== 1) continue;
+    let tag = n.tagName;
+    if (DROP[tag]) continue;
+    tag = SWAP[tag] || tag;
+    const st = n.getAttribute('style') || '';
+    // Google Docs wraps a whole paste in <b style="font-weight:normal">
+    if (tag === 'STRONG' && /font-weight:\s*(normal|400)/i.test(st)) { cleanInto(n, out); continue; }
+    if (KEEP[tag]) {
+      if (tag === 'A' && !okUrl(n.getAttribute('href'))) { cleanInto(n, out); continue; }
+      if (tag === 'IMG' && (!okUrl(n.getAttribute('src')) || /^data:/i.test(n.getAttribute('src') || ''))) continue;
+      const el = document.createElement(tag);
+      if (tag === 'A') el.setAttribute('href', n.getAttribute('href').trim());
+      if (tag === 'IMG') { el.setAttribute('src', n.getAttribute('src')); el.setAttribute('alt', n.getAttribute('alt') || ''); }
+      if (tag === 'FIGURE') { const c = [...n.classList].find((x) => x === 'size-m' || x === 'size-s'); if (c) el.className = c; }
+      cleanInto(n, el);
+      out.append(el);
+      continue;
+    }
+    // styled spans from Word, Google Docs and web pages
+    let into = out;
+    if (/font-weight:\s*(bold|[6-9]00)/i.test(st)) { const b = document.createElement('STRONG'); into.append(b); into = b; }
+    if (/font-style:\s*italic/i.test(st)) { const i = document.createElement('EM'); into.append(i); into = i; }
+    if (BOXES[tag]) {
+      const box = document.createElement('DIV');
+      cleanInto(n, box);
+      if ([...box.children].some((c) => BLOCK[c.tagName])) into.append(...box.childNodes);
+      else if (box.textContent.trim() || box.querySelector('img')) { const p = document.createElement('P'); p.append(...box.childNodes); into.append(p); }
+      continue;
+    }
+    cleanInto(n, into);
+  }
+}
+
+/** Returns a clean <div> holding only what the site's post pages can show. */
+function clean(html) {
+  const parsed = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html');
+  const out = document.createElement('DIV');
+  cleanInto(parsed.body, out);
+
+  // loose text and inline pieces at the top level become paragraphs
+  let run = null;
+  for (const n of [...out.childNodes]) {
+    const block = n.nodeType === 1 && (BLOCK[n.tagName] || n.tagName === 'LI');
+    if (block) { run = null; continue; }
+    if (n.nodeType === 3 && !n.nodeValue.trim() && !run) { n.remove(); continue; }
+    if (!run) { run = document.createElement('P'); out.insertBefore(run, n); }
+    run.append(n);
+  }
+  // a photo alone in a paragraph becomes a figure, so sizes and spacing apply
+  out.querySelectorAll('img').forEach((im) => {
+    if (im.closest('figure')) return;
+    const p = im.parentElement;
+    const fig = document.createElement('FIGURE');
+    if (p && p.tagName === 'P' && !p.textContent.trim() && p.children.length === 1 && p.parentElement === out) { p.replaceWith(fig); fig.append(im); }
+    else if (p === out) { im.replaceWith(fig); fig.append(im); }
+  });
+  out.querySelectorAll('p,h2,h3,h4,h5,li,strong,em,a').forEach((el) => {
+    if (!el.textContent.trim() && !el.querySelector('img,br')) el.remove();
+  });
+  return out;
+}
+
+function currentHtml() {
+  const c = clean(ed.innerHTML);
+  c.querySelectorAll('p').forEach((p) => { if (!p.textContent.trim() && !p.querySelector('img')) p.remove(); });
+  return c.innerHTML.trim();
+}
+
+// ---------------------------------------------------------------- toolbar
+function sel() { return doc.getSelection(); }
+function blockOf(node) {
+  let n = node && (node.nodeType === 1 ? node : node.parentElement);
+  while (n && n !== ed && n.parentElement !== ed) n = n.parentElement;
+  return n && n !== ed ? n : null;
+}
+function inEditor() { const s = sel(); return s.rangeCount && ed.contains(s.anchorNode); }
+function focusEd() {
+  ed.focus();
+  if (!inEditor()) { const r = doc.createRange(); r.selectNodeContents(ed); r.collapse(false); const s = sel(); s.removeAllRanges(); s.addRange(r); }
+}
+
+function refreshToolbar() {
+  if (!doc) return;
+  const b = inEditor() ? blockOf(sel().anchorNode) : null;
+  const tag = b ? b.tagName.toLowerCase() : 'p';
+  document.querySelectorAll('#toolbar [data-block]').forEach((x) => {
+    const want = x.dataset.block;
+    x.classList.toggle('on', inEditor() && want === tag);
+  });
+  document.querySelectorAll('#toolbar [data-cmd]').forEach((x) => {
+    let on = false;
+    try { on = inEditor() && !/undo|redo/.test(x.dataset.cmd) && doc.queryCommandState(x.dataset.cmd); } catch {}
+    x.classList.toggle('on', on);
+  });
+}
+
+$('toolbar').addEventListener('mousedown', (e) => { if (e.target.closest('button')) e.preventDefault(); });
+$('toolbar').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b || !doc) return;
+  if (b.dataset.block) {
+    focusEd();
+    const cur = blockOf(sel().anchorNode);
+    const want = cur && cur.tagName.toLowerCase() === b.dataset.block ? 'p' : b.dataset.block;
+    doc.execCommand('formatBlock', false, '<' + want + '>');
+  } else if (b.dataset.cmd) {
+    focusEd();
+    doc.execCommand(b.dataset.cmd, false, null);
+  } else return;
+  afterEdit();
+});
+
+function afterEdit() { refreshEmpty(); fit(); refreshToolbar(); markDirty(); }
+
+// ---------------------------------------------------------------- pop-ups
+let popOpened = 0;
+function place(pop, rect) {
+  const f = frame.getBoundingClientRect();
+  pop.classList.add('show');
+  popOpened = Date.now();
+  const w = pop.offsetWidth, h = pop.offsetHeight;
+  let x = f.left + rect.left, y = f.top + rect.bottom + 10;
+  if (y + h > innerHeight - 80) y = Math.max(8, f.top + rect.top - h - 10);
+  x = Math.min(Math.max(8, x), innerWidth - w - 8);
+  pop.style.left = x + 'px'; pop.style.top = Math.max(8, y) + 'px';
+}
+function closePops() {
+  $('linkpop').classList.remove('show'); $('photopop').classList.remove('show');
+  if (photoTarget) photoTarget.classList.remove('sel');
+  linkTarget = null; photoTarget = null;
+}
+addEventListener('mousedown', (e) => { if (!e.target.closest('.pop') && !e.target.closest('#toolbar')) closePops(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closePops(); });
+// a pop-up is pinned to the screen, so once the page scrolls it no longer points at its link or photo
+addEventListener('scroll', () => { if (Date.now() - popOpened > 400) closePops(); }, { passive: true });
+
+// ---- links
+function fixUrl(u) {
+  u = u.trim();
+  if (!u) return '';
+  if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(u)) return 'mailto:' + u;
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(u) && !u.startsWith('/') && !u.startsWith('#')) u = 'https://' + u;
+  return okUrl(u) ? u : '';
+}
+
+function openLink(anchor) {
+  closePops();
+  focusEd();
+  const s = sel();
+  linkTarget = anchor || (s.anchorNode && (s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement).closest('a')) || null;
+  if (linkTarget && !ed.contains(linkTarget)) linkTarget = null;
+  savedRange = s.rangeCount ? s.getRangeAt(0).cloneRange() : null;
+  const collapsed = !linkTarget && (!savedRange || savedRange.collapsed);
+  $('linktextwrap').hidden = !collapsed;
+  $('linktext').value = '';
+  $('linkurl').value = linkTarget ? linkTarget.getAttribute('href') : '';
+  $('linksave').textContent = linkTarget ? 'Save link' : 'Add link';
+  $('linkremove').hidden = !linkTarget;
+  $('linkopen').hidden = !linkTarget;
+  if (linkTarget) $('linkopen').href = linkTarget.href;
+  let rect = linkTarget ? linkTarget.getBoundingClientRect() : (savedRange ? savedRange.getBoundingClientRect() : null);
+  // an empty line gives a caret with no box of its own: fall back to its paragraph
+  if (!rect || (!rect.width && !rect.height && !rect.top)) rect = ((savedRange && blockOf(savedRange.startContainer)) || ed).getBoundingClientRect();
+  place($('linkpop'), rect);
+  setTimeout(() => (collapsed ? $('linktext') : $('linkurl')).focus(), 0);
+}
+
+function saveLink() {
+  const url = fixUrl($('linkurl').value);
+  if (!url) { say('Paste the link address first. It usually starts with https://', true); $('linkurl').focus(); return; }
+  if (linkTarget) {
+    linkTarget.setAttribute('href', url);
+  } else {
+    ed.focus();
+    const s = sel(); s.removeAllRanges(); if (savedRange) s.addRange(savedRange);
+    if (!savedRange || savedRange.collapsed) {
+      const a = document.createElement('a');
+      a.setAttribute('href', url);
+      a.textContent = $('linktext').value.trim() || url;
+      doc.execCommand('insertHTML', false, a.outerHTML + '&nbsp;');
+    } else {
+      doc.execCommand('createLink', false, url);
+    }
+  }
+  closePops(); afterEdit();
+}
+$('tb-link').addEventListener('click', () => openLink());
+$('linksave').addEventListener('click', saveLink);
+for (const id of ['linkurl', 'linktext']) $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveLink(); } });
+$('linkremove').addEventListener('click', () => {
+  if (linkTarget) linkTarget.replaceWith(...linkTarget.childNodes);
+  closePops(); afterEdit();
+});
+
+// ---- photos
+// Phone photos are several MB. Shrink to a web-sized JPEG first: faster pages
+// for visitors, and small enough to store.
+async function shrink(file) {
+  let bmp;
+  try { bmp = await createImageBitmap(file); }
+  catch { throw new Error('This browser could not open that photo. Save it as a JPG or PNG and try again.'); }
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * scale);
+  c.height = Math.round(bmp.height * scale);
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; // see-through PNG areas would otherwise turn black
+  g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(bmp, 0, 0, c.width, c.height);
+  for (const q of [0.85, 0.7, 0.55]) {
+    const blob = await new Promise((done) => c.toBlob(done, 'image/jpeg', q));
+    if (blob && blob.size <= 1400000) return blob;
+  }
+  throw new Error('That photo is too large to upload.');
+}
+
+async function upload(file) {
+  const blob = await shrink(file);
+  const r = await fetch('/api/admin/media', { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: blob });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok || !out.path) throw new Error(out.error || 'That photo did not upload. Try again.');
+  return out.path;
+}
+
+async function addPhoto(file, range) {
+  const fig = doc.createElement('figure');
+  fig.className = 'uploading';
+  const img = doc.createElement('img');
+  img.alt = '';
+  img.src = URL.createObjectURL(file);
+  img.addEventListener('load', fit);
+  fig.append(img);
+
+  const at = range && ed.contains(range.startContainer) ? blockOf(range.startContainer) : null;
+  if (at) at.after(fig); else ed.append(fig);
+  if (!fig.nextElementSibling) { const p = doc.createElement('p'); p.append(doc.createElement('br')); fig.after(p); }
+  refreshEmpty(); fit();
+  say('Uploading your photo…');
+  try {
+    const path = await upload(file);
+    img.src = path;
+    fig.classList.remove('uploading');
+    if (!fig.className) fig.removeAttribute('class');
+    afterEdit();
+    say('Photo added. Click it to describe it or change its size.');
+    openPhoto(img);
+  } catch (err) {
+    fig.remove(); refreshEmpty(); fit();
+    say(err.message, true);
+  }
+}
+
+function openPhoto(img) {
+  closePops();
+  photoTarget = img;
+  img.classList.add('sel');
+  $('photoalt').value = img.getAttribute('alt') || '';
+  const fig = img.closest('figure');
+  const size = fig ? ([...fig.classList].find((c) => c === 'size-m' || c === 'size-s') || '') : '';
+  document.querySelectorAll('#photopop [data-size]').forEach((b) => b.classList.toggle('on', b.dataset.size === size));
+  place($('photopop'), img.getBoundingClientRect());
+}
+$('photoalt').addEventListener('input', () => { if (photoTarget) { photoTarget.setAttribute('alt', $('photoalt').value); markDirty(); } });
+$('photoalt').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); closePops(); } });
+$('photopop').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-size]');
+  if (!b || !photoTarget) return;
+  let fig = photoTarget.closest('figure');
+  if (!fig) { fig = doc.createElement('figure'); photoTarget.replaceWith(fig); fig.append(photoTarget); }
+  fig.classList.remove('size-m', 'size-s');
+  if (b.dataset.size) fig.classList.add(b.dataset.size); else if (!fig.className) fig.removeAttribute('class');
+  document.querySelectorAll('#photopop [data-size]').forEach((x) => x.classList.toggle('on', x === b));
+  afterEdit();
+  place($('photopop'), photoTarget.getBoundingClientRect());
+});
+$('photodone').addEventListener('click', closePops);
+$('photoremove').addEventListener('click', () => {
+  if (!photoTarget) return;
+  const fig = photoTarget.closest('figure');
+  (fig && !fig.textContent.trim() ? fig : photoTarget).remove();
+  closePops(); afterEdit();
+});
+
+$('tb-photo').addEventListener('click', () => {
+  savedRange = inEditor() ? sel().getRangeAt(0).cloneRange() : null;
+  $('photofile').click();
+});
+$('photofile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (file) await addPhoto(file, savedRange);
+});
+
+// ---- main photo
+function firstPhoto() { const im = ed && ed.querySelector('img'); return im ? im.getAttribute('src') : ''; }
+function shown(path) {
+  if (!path) return '';
+  if (/^(https?:|blob:)/i.test(path)) return path;
+  return '/' + path.replace(/^(?:\.\.\/|\/)+/, '');
+}
+function refreshMain() {
+  if (!ed) return;
+  const use = thumb || firstPhoto();
+  const pic = $('mainpic');
+  pic.style.backgroundImage = use ? 'url("' + shown(use).replace(/"/g, '%22') + '")' : '';
+  pic.textContent = use ? '' : 'No photo yet';
+  $('mainhint').textContent = thumb
+    ? 'You picked this photo yourself.'
+    : use ? 'This is the first photo in your post.' : 'Add a photo to your post and the first one is used here.';
+  $('resetmain').hidden = !thumb || !firstPhoto();
+  $('pickmain').textContent = use ? 'Use a different photo' : 'Choose a photo';
+}
+$('pickmain').addEventListener('click', () => $('mainfile').click());
+$('mainfile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  $('pickmain').disabled = true;
+  try { thumb = (await upload(file)).replace(/^\//, ''); markDirty(); say('Main photo changed.'); }
+  catch (err) { say(err.message, true); }
+  $('pickmain').disabled = false;
+});
+$('resetmain').addEventListener('click', () => { thumb = ''; markDirty(); });
+
+// ---------------------------------------------------------------- typing, clicking and pasting in the post
+function looksLikeMarkdown(t) {
+  return /^#{1,6}\s+\S/m.test(t) || /\*\*[^*\n]+\*\*/.test(t) || /\[[^\]\n]+\]\([^)\s]+\)/.test(t) || /^\s*[-*+]\s+\S.*\n\s*[-*+]\s+\S/m.test(t);
+}
+
+/** If a paste starts with the post's title, use it as the title rather than repeating it. */
+function liftTitle(box) {
+  const first = box.firstElementChild;
+  if (!first || !/^H[1-5]$/.test(first.tagName) || !first.dataset.top) return;
+  const text = first.textContent.trim();
+  const title = $('title').value.trim();
+  if (!title) { $('title').value = text; $('title').dispatchEvent(new Event('input')); first.remove(); }
+  else if (title.toLowerCase() === text.toLowerCase()) first.remove();
+}
+
+/**
+ * Put pasted content into the post. A paste with headings, lists or several
+ * paragraphs goes in as its own blocks after the paragraph the cursor is in;
+ * dropping it mid-sentence or inside a list item would tangle the two together.
+ */
+function insertHtml(html) {
+  const box = document.createElement('div');
+  box.innerHTML = html;
+  if (!box.childNodes.length) return;
+  if (box.childNodes.length === 1 && box.firstElementChild && box.firstElementChild.tagName === 'P') {
+    doc.execCommand('insertHTML', false, box.firstElementChild.innerHTML);
+    return;
+  }
+  if ([...box.children].some((c) => BLOCK[c.tagName]) && inEditor()) {
+    const s = sel();
+    if (!s.isCollapsed) doc.execCommand('delete');
+    // a cursor parked at the very end of the post sits on the post itself, not in a paragraph
+    const at = s.anchorNode === ed ? ed.childNodes[Math.max(0, s.anchorOffset - 1)] : s.anchorNode;
+    const top = at ? blockOf(at) : null;
+    if (top && (top.textContent.trim() || top.querySelector('img,li'))) {
+      const p = doc.createElement('p');
+      p.append(doc.createElement('br'));
+      top.after(p);
+      const r = doc.createRange();
+      r.setStart(p, 0); r.collapse(true);
+      s.removeAllRanges(); s.addRange(r);
+    }
+  }
+  doc.execCommand('insertHTML', false, html);
+}
+
+function insertClean(html, wasMarkdown) {
+  // mark a leading <h1> before it is renamed, so it can be recognised as the title
+  const probe = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html').body;
+  // the first real piece of content: skip <meta> and step inside wrapper boxes
+  let lead = probe.firstElementChild;
+  while (lead && DROP[lead.tagName]) lead = lead.nextElementSibling;
+  while (lead && (BOXES[lead.tagName] || lead.tagName === 'SPAN') && lead.firstElementChild && !lead.firstChild.nodeValue?.trim()) lead = lead.firstElementChild;
+  const leadIsTitle = lead && (lead.tagName === 'H1' || (wasMarkdown && lead.tagName === 'H2'));
+  const box = clean(html);
+  if (leadIsTitle && box.firstElementChild) { box.firstElementChild.dataset.top = '1'; liftTitle(box); }
+  // Markdown arrives one level down (# became h2, ## became h3): bring sections back up to h2
+  if (!box.querySelector('h2') && box.querySelector('h3')) {
+    box.querySelectorAll('h3,h4,h5').forEach((h) => {
+      const up = document.createElement('H' + (Number(h.tagName[1]) - 1));
+      up.append(...h.childNodes); h.replaceWith(up);
+    });
+  }
+  box.querySelectorAll('[data-top]').forEach((n) => n.removeAttribute('data-top'));
+  insertHtml(box.innerHTML);
+}
+
+function wireEditor() {
+  doc.addEventListener('selectionchange', refreshToolbar);
+  ed.addEventListener('input', afterEdit);
+  new ResizeObserver(fit).observe(doc.body);
+
+  ed.addEventListener('click', (e) => {
+    const img = e.target.closest('img');
+    if (img) { e.preventDefault(); openPhoto(img); return; }
+    const a = e.target.closest('a');
+    if (a) { e.preventDefault(); openLink(a); return; }
+    closePops();
+  });
+  // a click anywhere else inside the frame should not leave a pop-up open
+  doc.addEventListener('mousedown', (e) => { if (!e.target.closest('img,a')) closePops(); });
+
+  doc.addEventListener('keydown', (e) => {
+    const mod = e.metaKey || e.ctrlKey;
+    if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); openLink(); }
+    if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save(live ? 'published' : 'draft'); }
+    if (e.key === 'Escape') closePops();
+  });
+
+  ed.addEventListener('dragover', (e) => { if ([...(e.dataTransfer?.types || [])].includes('Files')) e.preventDefault(); });
+  ed.addEventListener('drop', async (e) => {
+    const files = [...(e.dataTransfer?.files || [])].filter((f) => f.type.startsWith('image/'));
+    if (!files.length) return;
+    e.preventDefault();
+    const r = doc.caretRangeFromPoint ? doc.caretRangeFromPoint(e.clientX, e.clientY) : null;
+    for (const f of files) await addPhoto(f, r);
+  });
+
+  ed.addEventListener('paste', async (e) => {
+    const cd = e.clipboardData;
+    if (!cd) return;
+    e.preventDefault();
+    const range = sel().rangeCount ? sel().getRangeAt(0).cloneRange() : null;
+    const images = [...cd.files].filter((f) => f.type.startsWith('image/'));
+    const html = cd.getData('text/html');
+    const text = cd.getData('text/plain');
+
+    if (images.length && !html) { for (const f of images) await addPhoto(f, range); return; }
+
+    const one = text.trim();
+    if (!html || !/<(p|h[1-6]|ul|ol|li|a|strong|b|em|i|img|table|div|br)\b/i.test(html)) {
+      // a bare link: link the highlighted words, or drop it in as a link
+      if (/^https?:\/\/\S+$/i.test(one)) {
+        if (range && !range.collapsed) doc.execCommand('createLink', false, one);
+        else { const a = document.createElement('a'); a.setAttribute('href', one); a.textContent = one; doc.execCommand('insertHTML', false, a.outerHTML + '&nbsp;'); }
+      } else if (looksLikeMarkdown(text)) {
+        // ChatGPT's copy button gives Markdown: have the site turn it into a formatted post
+        try {
+          const r = await fetch('/api/admin/preview', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ body_md: text }) });
+          const out = await r.json();
+          ed.focus(); const s = sel(); s.removeAllRanges(); if (range) s.addRange(range);
+          insertClean(out.html || '', true);
+        } catch { doc.execCommand('insertText', false, text); }
+      } else if (/\n\s*\n/.test(one)) {
+        const box = document.createElement('div');
+        for (const para of one.split(/\n\s*\n/)) {
+          const p = document.createElement('p');
+          para.split('\n').forEach((line, i) => { if (i) p.append(document.createElement('br')); p.append(line); });
+          box.append(p);
+        }
+        insertHtml(box.innerHTML);
+      } else {
+        doc.execCommand('insertText', false, text);
+      }
+    } else {
+      insertClean(html, false);
+    }
+    afterEdit();
+  });
+}
+
+// ---------------------------------------------------------------- the post list
+async function loadList() {
+  let posts = [];
+  try { posts = (await (await fetch(api)).json()).posts || []; }
+  catch { say('Could not load your posts. Refresh the page.', true); }
+  const list = $('list');
+  list.textContent = '';
+  if (!posts.length) { const li = document.createElement('li'); li.style.cssText = 'padding:.7rem .5rem;opacity:.6'; li.textContent = 'No posts yet'; list.append(li); }
+  for (const p of posts) {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.slug = p.slug;
+    b.append(p.title);
+    const t = document.createElement('span');
+    t.className = 'tag ' + (p.status === 'published' ? 'live' : 'draft');
+    t.textContent = p.status === 'published' ? 'live' : 'draft';
+    b.append(t);
+    b.classList.toggle('current', p.slug === origSlug);
+    b.addEventListener('click', () => open(p.slug));
+    li.append(b);
+    list.append(li);
+  }
+}
+
+function okToLeave() {
+  return !dirty || confirm('You have changes that are not saved.\n\nPress Cancel to go back and save them, or OK to leave without saving.');
+}
+
+function linkRow(l = {}) {
+  const d = document.createElement('div');
+  d.className = 'links-row';
+  const a = document.createElement('input'); a.type = 'text'; a.placeholder = 'Product name'; a.value = l.label || '';
+  const b = document.createElement('input'); b.type = 'url'; b.placeholder = 'https://amzn.to/...'; b.value = l.url || '';
+  const x = document.createElement('button'); x.type = 'button'; x.className = 'danger'; x.textContent = 'Remove';
+  x.addEventListener('click', () => { d.remove(); markDirty(); });
+  d.append(a, b, x);
+  $('links').append(d);
+}
+function collectLinks() {
+  return [...$('links').children].map((d) => {
+    const [a, b] = d.querySelectorAll('input');
+    return { label: a.value.trim(), url: fixUrl(b.value) };
+  }).filter((l) => l.url);
+}
+
+function fill(post) {
+  origSlug = post ? post.slug : '';
+  live = !!post && post.status === 'published';
+  slugTouched = !!post;
+  thumb = post ? (post.thumb || '') : '';
+  $('title').value = post ? post.title || '' : '';
+  $('slug').value = post ? post.slug || '' : '';
+  $('excerpt').value = post ? post.excerpt || '' : '';
+  $('pin_url').value = post ? post.pin_url || '' : '';
+  $('links').textContent = '';
+  try { JSON.parse((post && post.amazon_links) || '[]').forEach(linkRow); } catch {}
+  setBody(post ? post.body_html || '' : '');
+  // the main photo defaults to the first photo in the post; only keep a separate choice
+  if (thumb && shown(thumb) === shown(firstPhoto())) thumb = '';
+  refreshMain();
+  closePops(); markClean(); showState();
+  document.querySelectorAll('#list button').forEach((b) => b.classList.toggle('current', b.dataset.slug === origSlug));
+  scrollTo(0, 0);
+}
+
+async function open(slug) {
+  if (!okToLeave()) return;
+  await ready;
+  const r = await fetch(api + '/' + encodeURIComponent(slug));
+  if (!r.ok) return say('Could not open that post.', true);
+  $('toast').className = ''; // a message about the last post would be confusing on this one
+  fill((await r.json()).post);
+}
+
+function payload(status) {
+  const title = $('title').value.trim();
+  return {
+    title,
+    slug: $('slug').value.trim() || slugify(title),
+    body_html: currentHtml(),
+    excerpt: $('excerpt').value.trim(),
+    thumb,
+    pin_url: $('pin_url').value.trim(),
+    amazon_links: collectLinks(),
+    status,
+  };
+}
+
+let saving = false;
+async function save(status) {
+  if (saving) return;
+  await ready;
+  if (ed.querySelector('figure.uploading')) return say('A photo is still uploading. Try again in a moment.', true);
+  const data = payload(status);
+  if (!data.title) { say('Give your post a title first.', true); $('title').focus(); return; }
+  if (status === 'published' && !data.body_html) return say('Your post is empty. Add some text before you publish.', true);
+  saving = true;
+  const btns = ['save', 'publish', 'unpublish'].map($);
+  btns.forEach((b) => (b.disabled = true));
+  try {
+    const r = await fetch(origSlug ? api + '/' + encodeURIComponent(origSlug) : api, {
+      method: origSlug ? 'PUT' : 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    const out = await r.json().catch(() => ({}));
+    if (!r.ok) return say(out.error || 'That did not save. Check your internet and try again.', true);
+    const wasLive = live;
+    origSlug = out.slug; $('slug').value = out.slug; slugTouched = true;
+    live = status === 'published';
+    markClean(); showState();
+    say(live ? (wasLive ? 'Changes published. They are live on your site now.' : 'Published. Your post is live on your site now.')
+             : (wasLive ? 'Taken off the site. It is a draft again.' : 'Draft saved.'));
+    await loadList();
+  } catch {
+    say('That did not save. Check your internet and try again.', true);
+  } finally {
+    saving = false;
+    btns.forEach((b) => (b.disabled = false));
+  }
+}
+
+$('new').addEventListener('click', async () => { if (!okToLeave()) return; await ready; fill(null); $('title').focus(); });
+$('save').addEventListener('click', () => save('draft'));
+$('publish').addEventListener('click', () => save('published'));
+$('unpublish').addEventListener('click', () => {
+  if (confirm('Take this post off your site?\n\nIt becomes a draft that only you can see. You can publish it again any time.')) save('draft');
+});
+$('del').addEventListener('click', async () => {
+  if (!origSlug) return;
+  if (!confirm('Delete this post for good?\n\nThis cannot be undone.')) return;
+  const r = await fetch(api + '/' + encodeURIComponent(origSlug), { method: 'DELETE' });
+  if (!r.ok) return say('Could not delete that post.', true);
+  dirty = false;
+  fill(null);
+  say('Post deleted.');
+  loadList();
+});
+
+// Preview: the real post page, built from what is on screen right now, saved or not.
+$('preview').addEventListener('click', async () => {
+  await ready;
+  const data = payload(live ? 'published' : 'draft');
+  if (!data.title) { say('Give your post a title first.', true); $('title').focus(); return; }
+  const w = window.open('', 'bho-preview'); // opened now, while the click still counts
+  try {
+    const r = await fetch('/api/admin/render', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+    if (!r.ok) throw new Error();
+    const page = await r.text();
+    if (!w) return say('Your browser blocked the preview tab. Allow pop-ups for this site and try again.', true);
+    w.document.open(); w.document.write(page); w.document.close(); w.focus();
+  } catch {
+    if (w) w.close();
+    say('The preview did not load. Try again.', true);
+  }
+});
+
+$('title').addEventListener('input', () => {
+  if (!slugTouched) $('slug').value = slugify($('title').value);
+  markDirty();
+});
+$('title').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); focusEd(); } });
+$('slug').addEventListener('input', () => { slugTouched = true; markDirty(); });
+for (const id of ['excerpt', 'pin_url']) $(id).addEventListener('input', markDirty);
+$('links').addEventListener('input', markDirty);
+$('addlink').addEventListener('click', () => { linkRow(); markDirty(); });
+
+await ready;
+fill(null);
+loadList();
+</script>
+</body>
+</html>
