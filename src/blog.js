@@ -36,10 +36,19 @@ const html = (markup, status = 200) =>
     },
   });
 
+// Dates are shown in the business's own time zone. In UTC, a post published
+// after 4 or 5 pm in California carried the next day's date.
+const SITE_TZ = 'America/Los_Angeles';
+
 function fmtDate(ms) {
   return new Date(ms).toLocaleDateString('en-US', {
-    year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC',
+    year: 'numeric', month: 'long', day: 'numeric', timeZone: SITE_TZ,
   });
+}
+
+/** YYYY-MM-DD in the site's time zone, for the <time datetime> attribute. */
+function isoDay(ms) {
+  return new Date(ms).toLocaleDateString('en-CA', { timeZone: SITE_TZ });
 }
 
 /** Open Graph + article schema so a pin created from this URL fills itself in. */
@@ -220,7 +229,7 @@ async function postPage(env, post, origin, preview = false) {
 
   const body = `<article class="post">
   <header class="post__header">
-    <p class="post__meta"><time datetime="${new Date(when).toISOString().slice(0, 10)}">${fmtDate(when)}</time>
+    <p class="post__meta"><time datetime="${isoDay(when)}">${fmtDate(when)}</time>
       ${post.author ? '&middot; ' + esc(post.author) : ''}</p>
     <h1>${esc(post.title)}</h1>
   </header>
