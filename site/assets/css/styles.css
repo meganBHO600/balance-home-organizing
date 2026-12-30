@@ -431,6 +431,20 @@ textarea.input { resize: vertical; min-height: 120px; }
 }
 .service__gallery figure { margin: 0; aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--radius-lg); }
 
+.service__body + .service__body { margin-top: calc(-1 * var(--space-2)); }
+.service__sub { font-size: 22px; line-height: 1.25; margin: var(--space-7) 0 var(--space-3); }
+.service__list { font-size: 17px; line-height: 1.75; padding-left: 1.2em; margin: 0 0 var(--space-6); }
+.service__list li + li { margin-top: var(--space-2); }
+.service__list--links { columns: 2; column-gap: var(--space-7); }
+.service__list--links li { break-inside: avoid; }
+.service__where { font-size: 16px; line-height: 1.7; margin: 0 0 var(--space-5); }
+.service__sub + .service__body { margin-top: 0; }
+.city__faq h3 { font-size: 17px; font-weight: 600; margin-top: var(--space-5); }
+.city__faq p { font-size: 17px; line-height: 1.75; margin-top: var(--space-2); }
+.city__nearby { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font-size: 16px; line-height: 1.7; margin-bottom: var(--space-7); }
+.city__photo { margin: 0 0 var(--space-4); aspect-ratio: 3 / 2; overflow: hidden; border-radius: var(--radius-lg); }
+@media (max-width: 560px) { .service__list--links { columns: 1; } }
+
 .consult__lead p { font-size: 17px; line-height: 1.75; margin-top: var(--space-5); }
 .consult .btn { margin: var(--space-6) 0; }
 .consult__details p { line-height: 1.8; }

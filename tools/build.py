@@ -23,6 +23,8 @@ IMAGES       = load("images.json")
 BLOG         = load("posts.json")          # all 37 posts, newest first
 SERVICE_PAGES= load("services_detail.json")
 CONSULT      = load("consultation.json")
+CITIES       = load("cities.json")["cities"]          # one page per city served
+SERVICE_EXTRA= load("services_extra.json")["services"]
 PER_PAGE     = 20
 
 ORIGIN = "https://balancehomeorganizing.com"
@@ -83,6 +85,7 @@ def footer(prefix=""):
         f'<a href="{prefix}{h}">{l}</a>' for h, l in [
             ("index.html", "Home"), ("services.html", "Services"),
             ("process.html", "Our Process"), ("products.html", "Products"),
+            ("service-areas.html", "Service Areas"),
             ("contact.html", "Contact Us"), ("join-our-team.html", "Join our Team"),
         ])
     social = "".join(
@@ -496,12 +499,20 @@ def build_service_pages():
             f'<figure>{img("../" + u, d["title"] + " organizing")}</figure>'
             for u in d.get("local_images", []))
         nxt = SERVICE_PAGES[(i + 1) % len(SERVICE_PAGES)]
+        x = SERVICE_EXTRA.get(d["slug"], {})
+        paras = "".join(f'<p class="service__body">{e(t)}</p>' for t in (d["body"], x.get("more")) if t)
+        includes = "".join(f"<li>{e(t)}</li>" for t in x.get("includes", []))
+        includes = (f'<h2 class="service__sub">What&rsquo;s included</h2><ul class="service__list">{includes}</ul>'
+                    if includes else "")
         body = f"""<article class="service">
   <header class="service__header">
-    <h1>{e(d['title'])}</h1>
+    <h1>{e(x.get('h1') or d['title'])}</h1>
     <p class="service__tagline">{e(d['tagline'])}</p>
   </header>
-  <p class="service__body">{e(d['body'])}</p>
+  {paras}
+  {includes}
+  {HOW_IT_WORKS}
+  <p class="service__where">We organize homes across {SERVICE_AREA}. <a href="../service-areas.html">See every city we serve</a>.</p>
   <p><a href="../consultation.html" class="btn btn-primary">Get Started</a></p>
   <div class="service__gallery">{gallery}</div>
   <nav class="post-nav" aria-label="More services">
@@ -512,11 +523,122 @@ def build_service_pages():
 
 {cta_band(prefix='../')}"""
         page(f"services/{d['slug']}.html",
-             f"{d['title']} organizing — Balance Home Organizing",
-             (f"{d['title']} organizing by Balance Home Organizing, serving {SERVICE_AREA}. "
-              f"{d['tagline']}".strip()),
+             f"{x.get('h1') or d['title']} — Balance Home Organizing",
+             f"{x.get('h1') or d['title']} by Balance Home Organizing, serving {SERVICE_AREA}. "
+             "Book a free 30-minute virtual consultation.",
              body, "services.html", prefix="../")
     return len(SERVICE_PAGES)
+
+HOW_IT_WORKS = """<h2 class="service__sub">How it works</h2>
+  <ol class="service__list">
+    <li><strong>Choose a space.</strong> Your whole home or just one room.</li>
+    <li><strong>Schedule a virtual consultation.</strong> Free of charge. We discuss your needs and goals in detail.</li>
+    <li><strong>Make a plan.</strong> We create a game plan based on your unique needs.</li>
+    <li><strong>We organize.</strong> Once we schedule dates and times, the team gets to work.</li>
+  </ol>"""
+
+REGION_ORDER = ["South Orange County", "North County San Diego", "San Diego", "Southwest Riverside County"]
+
+def city_file(c):
+    return f"home-organizer/{c['slug']}.html"
+
+def build_city_pages():
+    """One page per city, so a search for "home organizer" plus a town has a
+    page that matches it. Each page has its own intro and neighborhood list
+    (content/cities.json); the services, steps and questions are shared."""
+    by_slug = {d["slug"]: d for d in SERVICE_PAGES}
+    for c in CITIES:
+        name = c["name"]
+        services = "".join(
+            f'<li><a href="../services/{d["slug"]}.html">{e(SERVICE_EXTRA.get(d["slug"], {}).get("h1") or d["title"])}</a></li>'
+            for d in SERVICE_PAGES)
+        areas = ""
+        if c.get("areas"):
+            areas = (f'<h2 class="service__sub">Neighborhoods we serve in {e(name)}</h2>'
+                     f'<p class="service__body">{e(", ".join(c["areas"][:-1]) + " and " + c["areas"][-1] if len(c["areas"]) > 1 else c["areas"][0])}, '
+                     f'and the rest of {e(name)}.</p>')
+        story = ""
+        if c.get("story"):
+            pic = f'<figure class="city__photo">{img("../" + c["photo"], "Home organizing project in " + name)}</figure>' if c.get("photo") else ""
+            story = f'<h2 class="service__sub">A recent project in {e(name)}</h2>{pic}<p class="service__body">{e(c["story"])}</p>'
+        near = [n for n in CITIES if n["region"] == c["region"] and n["slug"] != c["slug"]]
+        nearby = "".join(f'<a href="{n["slug"]}.html">{e(n["name"])}</a>' for n in near)
+        faq = [
+            (f"Do you serve all of {name}?",
+             f"Yes. We work with homeowners throughout {name} and the rest of {c['region']}."),
+            ("How do I get started?",
+             "Book a free virtual consultation. It takes about 30 minutes, and we cover your organizing "
+             "needs and goals, assess how we can help and answer any questions you have."),
+            ("Which rooms do you organize?",
+             "Kitchens and pantries, closets, garages, playrooms, nurseries, home offices, bedrooms and "
+             "bathrooms. We also pack before a move and unpack after one."),
+        ]
+        faq_html = "".join(f"<h3>{e(q)}</h3><p>{e(a)}</p>" for q, a in faq)
+        schema = [{
+            "@context": "https://schema.org", "@type": "Service",
+            "serviceType": "Professional home organizing",
+            "provider": {"@type": "ProfessionalService", "name": "Balance Home Organizing",
+                         "url": ORIGIN + "/", "telephone": "+1-760-571-9292"},
+            "areaServed": {"@type": "City", "name": f"{name}, CA"},
+            "url": clean_url(city_file(c)),
+        }, {
+            "@context": "https://schema.org", "@type": "FAQPage",
+            "mainEntity": [{"@type": "Question", "name": q,
+                            "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq],
+        }]
+        head = f'<script type="application/ld+json">{json.dumps(schema)}</script>\n'
+        body = f"""<article class="service city">
+  <header class="service__header">
+    <h1>Home Organizers in {e(name)}, CA</h1>
+    <p class="service__tagline">Professional home organizing for {e(name)} and {e(c['region'])}.</p>
+  </header>
+  <p class="service__body">{e(c['intro'])}</p>
+  <p class="service__body">Balance Home Organizing is a team of professional organizers led by Megan Mossuto. We sort, set up and label your space, and we build systems that fit your day-to-day life, so your home stays organized after we leave.</p>
+  <p><a href="../consultation.html" class="btn btn-primary">Book a free consultation</a></p>
+  {story}
+  <h2 class="service__sub">What we organize in {e(name)}</h2>
+  <ul class="service__list service__list--links">{services}</ul>
+  {areas}
+  {HOW_IT_WORKS}
+  <h2 class="service__sub">Common questions</h2>
+  <div class="city__faq">{faq_html}</div>
+  <h2 class="service__sub">Nearby cities we serve</h2>
+  <p class="city__nearby">{nearby}</p>
+  <nav class="post-nav" aria-label="More">
+    <a href="../service-areas.html">&larr; All service areas</a>
+    <a href="../services.html">All services &rarr;</a>
+  </nav>
+</article>
+
+{cta_band(prefix='../')}"""
+        page(city_file(c),
+             f"Home Organizer in {name}, CA — Balance Home Organizing",
+             f"Professional home organizers serving {name}, CA. Kitchens, closets, garages, playrooms "
+             "and moves. Book a free 30-minute virtual consultation.",
+             body, "", prefix="../", head_extra=head)
+    return len(CITIES)
+
+def build_service_areas():
+    groups = []
+    for region in REGION_ORDER:
+        links = "".join(f'<a href="{city_file(c)}">{e(c["name"])}</a>' for c in CITIES if c["region"] == region)
+        if links:
+            groups.append(f'<h2 class="service__sub">{e(region)}</h2><p class="city__nearby">{links}</p>')
+    body = f"""<article class="service city">
+  <header class="service__header">
+    <h1>Where We Organize</h1>
+    <p class="service__tagline">From South Orange County through San Diego.</p>
+  </header>
+  <p class="service__body">Balance Home Organizing serves homes across {SERVICE_AREA}. Choose your city to see how we can help.</p>
+  {''.join(groups)}
+  <p class="service__body">Don&rsquo;t see your city? <a href="contact.html">Send us a message</a> and ask.</p>
+</article>
+
+{cta_band()}"""
+    return page("service-areas.html", "Service Areas — Balance Home Organizing",
+                f"Balance Home Organizing serves {len(CITIES)} cities across {SERVICE_AREA}, "
+                "from San Clemente to San Diego. Find your city.",
+                body, "")
 
 def build_consultation():
     paras = CONSULT.get("paragraphs", [])
@@ -745,7 +867,8 @@ if __name__ == "__main__":
     os.makedirs(SITE, exist_ok=True)
     built = [build_home(), build_services(), build_process(), build_about(),
              build_blog(), build_blog_older(), build_products(),
-             build_contact(), build_join(), build_consultation(), build_404()]
+             build_contact(), build_join(), build_consultation(), build_404(),
+             build_service_areas()]
     for b in built:
         size = os.path.getsize(os.path.join(SITE, b))
         print(f"  {b:<22} {size:>7,} bytes")
@@ -756,6 +879,9 @@ if __name__ == "__main__":
     n_services = build_service_pages()
     print(f"  services/*.html        {n_services} service pages")
 
+    n_cities = build_city_pages()
+    print(f"  home-organizer/*.html  {n_cities} city pages")
+
     for i, p in enumerate(BLOG):
         build_post(p, BLOG[i - 1] if i else None,
                    BLOG[i + 1] if i + 1 < len(BLOG) else None)
@@ -763,4 +889,4 @@ if __name__ == "__main__":
     emit_chrome()
     print(f"  src/chrome.json        page shell for Worker-rendered posts")
     print(f"  sitemap.xml            {emit_sitemap()} addresses, plus robots.txt")
-    print(f"\n{len(built) + len(BLOG) + n_services + n_archives} pages built into site/")
+    print(f"\n{len(built) + len(BLOG) + n_services + n_archives + n_cities} pages built into site/")

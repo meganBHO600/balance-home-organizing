@@ -1,0 +1,85 @@
+{
+ "_note": "Extra wording for the service pages, drafted in December 2026 and waiting on Megan's review. 'more' is a second paragraph for pages that had no description; 'includes' is the What's included list.",
+ "services": {
+  "kitchen-organization": {
+   "h1": "Kitchen and Pantry Organization",
+   "more": "",
+   "includes": [
+    "Pantry shelves sorted by category, with everyday items at eye level",
+    "Drawers and cabinets set up around how you cook",
+    "Fridge and freezer zones that make groceries easy to put away",
+    "Labels so the whole family knows where things go"
+   ]
+  },
+  "playroom-organizing": {
+   "h1": "Playroom Organization",
+   "more": "We sort toys by type, clear out what your kids have outgrown and set up bins and shelves at their height. When every toy has a home they can reach, cleanup becomes something kids can do on their own.",
+   "includes": [
+    "Toys gathered from around the house and sorted by type",
+    "Outgrown and broken toys pulled out for you to review",
+    "Bins and shelves set at kid height",
+    "Picture or word labels so cleanup is easy"
+   ]
+  },
+  "closet-organization": {
+   "h1": "Closet Organization",
+   "more": "We go through your closet with you, piece by piece, and help you decide what stays. Then we arrange what you keep by type and by how often you wear it, so getting dressed is quick and you can see everything you own.",
+   "includes": [
+    "A guided edit of clothes, shoes and accessories",
+    "Hanging and folded sections arranged by type",
+    "Hard-to-reach shelves put to work for off-season items",
+    "Product suggestions that fit your closet and your budget"
+   ]
+  },
+  "moving-organization": {
+   "h1": "Move-In Unpacking and Move-Out Packing",
+   "more": "",
+   "includes": [
+    "Sorting and purging before the move, so you only pack what you want",
+    "Boxes packed and labeled by room",
+    "Kitchens, closets and bathrooms unpacked and set up in the new home",
+    "Systems put in place on day one, so the new house stays organized"
+   ]
+  },
+  "home-office-organization": {
+   "h1": "Home Office Organization",
+   "more": "We clear the desk, sort the paper piles and give supplies, cords and files a set place. You end up with a workspace where you can find what you need and focus on your work.",
+   "includes": [
+    "Paper sorted into keep, shred and recycle",
+    "A simple filing system for what you need to keep",
+    "Supplies and cords contained and within reach",
+    "A clear desk surface set up for how you work"
+   ]
+  },
+  "garage-organization": {
+   "h1": "Garage Organization",
+   "more": "",
+   "includes": [
+    "Everything sorted into keep, donate and toss",
+    "Zones for tools, sports gear, holiday decor and household overflow",
+    "Shelving and bin suggestions that fit your garage",
+    "Labels on every bin and shelf"
+   ]
+  },
+  "nursery-organization": {
+   "h1": "Nursery Organization",
+   "more": "We set up the nursery so that diapers, clothes and supplies are right where you need them, including in the middle of the night. Clothes are sorted by size, so the next size up is ready when your baby is.",
+   "includes": [
+    "Clothes sorted by size and season",
+    "A changing station stocked and within arm's reach",
+    "Closet and dresser set up for quick changes",
+    "Room left for the gifts and gear still to come"
+   ]
+  },
+  "bedroom-bathroom-organizing": {
+   "h1": "Bedroom and Bathroom Organization",
+   "more": "We empty every drawer and cabinet, group like items together and put back only what you use. Daily items stay within easy reach, and backstock gets a set spot so you can tell what you have before you buy more.",
+   "includes": [
+    "Dresser drawers and nightstands sorted and contained",
+    "Bathroom cabinets and drawers arranged by daily routine",
+    "Linens folded and stored by room or by size",
+    "Expired and unused products pulled out for you to review"
+   ]
+  }
+ }
+}

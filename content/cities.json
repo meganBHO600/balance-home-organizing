@@ -1,0 +1,483 @@
+{
+ "_note": "One page per city is built from this file by tools/build.py. 'intro' and 'areas' were drafted in December 2026 and are waiting on Megan's review. 'photo' (site-relative path) and 'story' (a short paragraph about a real job in that city, with the client's permission) are optional and show on the page when filled in.",
+ "cities": [
+  {
+   "slug": "san-clemente",
+   "name": "San Clemente",
+   "region": "South Orange County",
+   "intro": "From the hillside neighborhoods of Talega and Forster Ranch to the cottages near the pier, San Clemente homes come in every size, and so do the garages, closets and pantries inside them.",
+   "areas": [
+    "Talega",
+    "Forster Ranch",
+    "Rancho San Clemente",
+    "Marblehead",
+    "Southwest San Clemente",
+    "Sea Summit"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "dana-point",
+   "name": "Dana Point",
+   "region": "South Orange County",
+   "intro": "Dana Point living is built around the harbor and the beach, which usually means boards, bikes and beach gear competing for space with everything else.",
+   "areas": [
+    "Monarch Beach",
+    "Capistrano Beach",
+    "Lantern District",
+    "Dana Hills"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "san-juan-capistrano",
+   "name": "San Juan Capistrano",
+   "region": "South Orange County",
+   "intro": "San Juan Capistrano mixes historic homes near the Mission with larger properties in the hills, and each kind of home needs its own approach to storage.",
+   "areas": [
+    "Los Rios District",
+    "Marbella",
+    "Hunt Club",
+    "San Juan Hills"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "laguna-niguel",
+   "name": "Laguna Niguel",
+   "region": "South Orange County",
+   "intro": "Laguna Niguel is full of busy family homes, where kitchens, playrooms and garages work hard every single day.",
+   "areas": [
+    "Marina Hills",
+    "Rancho Niguel",
+    "Bear Brand",
+    "Kite Hill",
+    "Beacon Hill"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "laguna-beach",
+   "name": "Laguna Beach",
+   "region": "South Orange County",
+   "intro": "Laguna Beach homes are often tucked into hillsides and canyons, so smart use of every closet, cabinet and corner makes a real difference.",
+   "areas": [
+    "North Laguna",
+    "South Laguna",
+    "Top of the World",
+    "Emerald Bay",
+    "Three Arch Bay"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "aliso-viejo",
+   "name": "Aliso Viejo",
+   "region": "South Orange County",
+   "intro": "In Aliso Viejo, townhomes and condos sit alongside single-family homes, and making the most of the space you have is the name of the game.",
+   "areas": [
+    "Glenwood",
+    "Westridge",
+    "Vantis"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "laguna-hills",
+   "name": "Laguna Hills",
+   "region": "South Orange County",
+   "intro": "From Nellie Gail Ranch to the neighborhoods near the mall, Laguna Hills homes often have plenty of storage that just needs a system.",
+   "areas": [
+    "Nellie Gail Ranch",
+    "Moulton Ranch"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "mission-viejo",
+   "name": "Mission Viejo",
+   "region": "South Orange County",
+   "intro": "Mission Viejo is a family town through and through, with homes that have collected years of school projects, sports gear and holiday decor.",
+   "areas": [
+    "Lake Mission Viejo",
+    "Pacific Hills",
+    "Canyon Crest",
+    "Casta del Sol"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "ladera-ranch",
+   "name": "Ladera Ranch",
+   "region": "South Orange County",
+   "intro": "Ladera Ranch is one of the busiest family communities in Orange County, and its playrooms, pantries and garages show it.",
+   "areas": [
+    "Covenant Hills",
+    "Avendale",
+    "Terramor",
+    "Oak Knoll"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "rancho-mission-viejo",
+   "name": "Rancho Mission Viejo",
+   "region": "South Orange County",
+   "intro": "Rancho Mission Viejo is full of newer homes and families who have just moved in, which makes it a great time to set a home up right from day one.",
+   "areas": [
+    "Sendero",
+    "Esencia",
+    "Rienda"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "rancho-santa-margarita",
+   "name": "Rancho Santa Margarita",
+   "region": "South Orange County",
+   "intro": "Rancho Santa Margarita families juggle school, sports and work, and an organized home makes every one of those mornings easier.",
+   "areas": [
+    "Dove Canyon",
+    "Las Flores",
+    "Melinda Heights",
+    "Robinson Ranch"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "coto-de-caza",
+   "name": "Coto de Caza",
+   "region": "South Orange County",
+   "intro": "Coto de Caza homes are large, and large homes can hide a lot of clutter in closets, garages and bonus rooms.",
+   "areas": [],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "lake-forest",
+   "name": "Lake Forest",
+   "region": "South Orange County",
+   "intro": "Lake Forest stretches from established neighborhoods to newer communities in the foothills, with homes at every stage of family life.",
+   "areas": [
+    "Foothill Ranch",
+    "Portola Hills",
+    "Baker Ranch"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "oceanside",
+   "name": "Oceanside",
+   "region": "North County San Diego",
+   "intro": "Oceanside runs from beach bungalows to newer family neighborhoods inland, and each one has its own storage puzzles to solve.",
+   "areas": [
+    "South Oceanside",
+    "Fire Mountain",
+    "Rancho Del Oro",
+    "Arrowood",
+    "Morro Hills"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "carlsbad",
+   "name": "Carlsbad",
+   "region": "North County San Diego",
+   "intro": "Carlsbad families lead full lives, and their kitchens, closets and garages have to keep up.",
+   "areas": [
+    "La Costa",
+    "Aviara",
+    "Bressi Ranch",
+    "Calavera Hills",
+    "Carlsbad Village"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "encinitas",
+   "name": "Encinitas",
+   "region": "North County San Diego",
+   "intro": "From Leucadia to Cardiff-by-the-Sea, Encinitas homes tend to be full of surfboards, bikes and the gear that comes with living near the beach.",
+   "areas": [
+    "Leucadia",
+    "Cardiff-by-the-Sea",
+    "Olivenhain",
+    "New Encinitas",
+    "Old Encinitas"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "solana-beach",
+   "name": "Solana Beach",
+   "region": "North County San Diego",
+   "intro": "Solana Beach homes are often close to the coast and short on storage, so every cabinet and closet has to earn its keep.",
+   "areas": [
+    "Lomas Santa Fe",
+    "Solana Highlands"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "del-mar",
+   "name": "Del Mar",
+   "region": "North County San Diego",
+   "intro": "Del Mar homes range from beach cottages to hillside houses with an ocean view, and a calm, organized home fits right in with both.",
+   "areas": [
+    "Olde Del Mar",
+    "Del Mar Heights",
+    "Beach Colony"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "rancho-santa-fe",
+   "name": "Rancho Santa Fe",
+   "region": "North County San Diego",
+   "intro": "Rancho Santa Fe homes have room to spread out, with pantries, closets and garages that deserve a system as well thought out as the house.",
+   "areas": [
+    "The Covenant",
+    "Fairbanks Ranch",
+    "The Crosby",
+    "Cielo",
+    "The Bridges"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "san-marcos",
+   "name": "San Marcos",
+   "region": "North County San Diego",
+   "intro": "San Marcos is home base for Balance Home Organizing, and we love helping our neighbors get organized.",
+   "areas": [
+    "San Elijo Hills",
+    "Lake San Marcos",
+    "Discovery Hills",
+    "Santa Fe Hills",
+    "Twin Oaks Valley"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "vista",
+   "name": "Vista",
+   "region": "North County San Diego",
+   "intro": "Vista homes often come with bigger lots and bigger garages, which are wonderful once everything in them has a place.",
+   "areas": [
+    "Shadowridge",
+    "Buena Creek"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "escondido",
+   "name": "Escondido",
+   "region": "North County San Diego",
+   "intro": "Escondido has everything from historic homes near downtown to larger properties in the hills, and we organize them all.",
+   "areas": [
+    "Old Escondido",
+    "Kit Carson",
+    "Harmony Grove",
+    "Hidden Meadows"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "fallbrook",
+   "name": "Fallbrook",
+   "region": "North County San Diego",
+   "intro": "Fallbrook homes sit on roomy lots with garages, sheds and workshops that fill up fast.",
+   "areas": [
+    "Pala Mesa",
+    "De Luz",
+    "Rainbow"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "bonsall",
+   "name": "Bonsall",
+   "region": "North County San Diego",
+   "intro": "Bonsall is quiet and spread out, with homes that have the space for great storage once there is a plan behind it.",
+   "areas": [],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "poway",
+   "name": "Poway",
+   "region": "North County San Diego",
+   "intro": "Poway is a family town, and its homes hold years of school, sports and hobby gear that needs a home of its own.",
+   "areas": [
+    "Green Valley",
+    "Old Poway",
+    "Rancho Arbolitos",
+    "The Heritage"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "rancho-bernardo",
+   "name": "Rancho Bernardo",
+   "region": "North County San Diego",
+   "intro": "Rancho Bernardo and the nearby communities of 4S Ranch and Del Sur are full of active households that run better with clear systems.",
+   "areas": [
+    "Westwood",
+    "High Country West",
+    "The Trails",
+    "Seven Oaks",
+    "4S Ranch",
+    "Del Sur"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "san-diego",
+   "name": "San Diego",
+   "region": "San Diego",
+   "intro": "San Diego is a city of neighborhoods, from craftsman homes in Mission Hills and North Park to family homes in Scripps Ranch, and each one calls for its own kind of organizing.",
+   "areas": [
+    "Mission Hills",
+    "North Park",
+    "Point Loma",
+    "Pacific Beach",
+    "Scripps Ranch",
+    "Kensington",
+    "Clairemont"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "la-jolla",
+   "name": "La Jolla",
+   "region": "San Diego",
+   "intro": "La Jolla homes are as varied as the coastline, from cottages in the Village to hillside homes above the Shores.",
+   "areas": [
+    "Bird Rock",
+    "La Jolla Shores",
+    "Muirlands",
+    "The Village",
+    "Mount Soledad"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "carmel-valley",
+   "name": "Carmel Valley",
+   "region": "San Diego",
+   "intro": "Carmel Valley is one of the busiest family areas in San Diego, where pantries, playrooms and garages get a daily workout.",
+   "areas": [
+    "Pacific Highlands Ranch",
+    "Torrey Hills",
+    "Del Mar Mesa"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "coronado",
+   "name": "Coronado",
+   "region": "San Diego",
+   "intro": "Coronado homes are charming and often compact, so making smart use of every closet and cabinet matters.",
+   "areas": [
+    "The Village",
+    "Coronado Cays",
+    "Coronado Shores"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "chula-vista",
+   "name": "Chula Vista",
+   "region": "San Diego",
+   "intro": "Chula Vista's newer communities are full of growing families, and growing families collect a lot of stuff.",
+   "areas": [
+    "Eastlake",
+    "Otay Ranch",
+    "Rolling Hills Ranch"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "la-mesa",
+   "name": "La Mesa",
+   "region": "San Diego",
+   "intro": "La Mesa mixes older homes full of character with hillside houses around Mount Helix, and both benefit from storage that is planned on purpose.",
+   "areas": [
+    "Mount Helix",
+    "La Mesa Village",
+    "Lake Murray"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "el-cajon",
+   "name": "El Cajon",
+   "region": "San Diego",
+   "intro": "El Cajon homes often have generous garages and storage rooms that work best with clear zones and labels.",
+   "areas": [
+    "Fletcher Hills",
+    "Rancho San Diego",
+    "Granite Hills"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "santee",
+   "name": "Santee",
+   "region": "San Diego",
+   "intro": "Santee is a family community with active households and garages full of outdoor gear.",
+   "areas": [
+    "Carlton Hills",
+    "Santee Lakes"
+   ],
+   "photo": "",
+   "story": ""
+  },
+  {
+   "slug": "temecula",
+   "name": "Temecula",
+   "region": "Southwest Riverside County",
+   "intro": "Temecula is full of newer family homes with big pantries, lofts and three-car garages that are easy to fill and hard to keep in order.",
+   "areas": [
+    "Redhawk",
+    "Wolf Creek",
+    "Harveston",
+    "Paloma del Sol",
+    "Temecula Wine Country"
+   ],
+   "photo": "",
+   "story": ""
+  }
+ ]
+}
