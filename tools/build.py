@@ -512,6 +512,9 @@ def build_service_pages():
   {paras}
   {includes}
   {HOW_IT_WORKS}
+  <h2 class="service__sub">Our approach</h2>
+  <p class="service__body">{e(APPROACH)}</p>
+  {related_posts(RELATED[d["slug"]], "../", "Tips from our blog")}
   <p class="service__where">We organize homes across {SERVICE_AREA}. <a href="../service-areas.html">See every city we serve</a>.</p>
   <p><a href="../consultation.html" class="btn btn-primary">Get Started</a></p>
   <div class="service__gallery">{gallery}</div>
@@ -539,11 +542,59 @@ HOW_IT_WORKS = """<h2 class="service__sub">How it works</h2>
 
 REGION_ORDER = ["South Orange County", "North County San Diego", "San Diego", "Southwest Riverside County"]
 
+# Megan's own posts that go with each service. Slugs from content/posts.json.
+RELATED = {
+    "kitchen-organization": ["mastering-the-art-of-kitchen-organization-a-step-by-step-guide",
+                             "most-common-zones-for-kitchen-organization",
+                             "quick-fixes-to-an-organized-refrigerator"],
+    "playroom-organizing": ["unleashing-creativity-amp-order-a-guide-to-organizing-your-playroom",
+                            "5-practical-steps-for-parents-to-teach-kids-organizing-skills",
+                            "the-importance-of-teaching-organization-skills-to-children"],
+    "closet-organization": ["closet-organization-unlocking-style-amp-efficiency-in-your-wardrobe",
+                            "closet-organizing-quick-tips-and-tricks",
+                            "10-must-have-organizing-products-on-amazon-for-a-clutter-free-closet"],
+    "moving-organization": ["the-moving-advantage-benefits-of-organizing-before-you-move",
+                            "tips-for-creating-space-in-a-small-house",
+                            "the-joy-of-decluttering-why-purging-feels-so-good"],
+    "home-office-organization": ["the-productivity-prescription-a-comprehensive-guide-to-organizing-your-office",
+                                 "4-tips-to-get-digitally-organized",
+                                 "5-effective-ways-stay-organized-for-your-daily-life"],
+    "garage-organization": ["from-chaos-to-clarity-a-guide-to-organizing-your-garage",
+                            "benefits-of-an-organized-garage-transforming-chaos-into-efficiency",
+                            "organizing-your-holiday-decor"],
+    "nursery-organization": ["the-importance-of-teaching-organization-skills-to-children",
+                             "tips-for-organizing-your-laundry-space",
+                             "why-hire-a-professional-organizer"],
+    "bedroom-bathroom-organizing": ["tips-for-organizing-your-laundry-space",
+                                    "purging-year-round-being-clutterfree",
+                                    "the-mental-benefits-of-organizing-your-home-and-space"],
+}
+GENERAL_POSTS = ["why-hire-a-professional-organizer", "our-process-how-we-help", "who-do-we-service",
+                 "the-benefits-of-hiring-a-professional-organizer-yearly",
+                 "the-mental-benefits-of-organizing-your-home-and-space",
+                 "the-joy-of-decluttering-why-purging-feels-so-good"]
+POST_BY_SLUG = {p["slug"]: p for p in BLOG}
+
+def related_posts(slugs, prefix, heading):
+    """A short reading list: post title plus its one-line description."""
+    items = "".join(
+        f'<li><a href="{prefix}blog/{s}.html">{e(POST_BY_SLUG[s]["title"])}</a><br />{e(POST_BY_SLUG[s]["excerpt"])}</li>'
+        for s in slugs)
+    return f'<h2 class="service__sub">{heading}</h2><ul class="service__list service__list--plain">{items}</ul>'
+
+# Megan's own words from the About page, reused where a page needs to say how
+# the team works.
+APPROACH = ("Organizing a client’s home is so much more than just beautifying the space and making it look "
+            "‘Pinterest’ worthy. It’s about creating an environment that gives people permission to let go of "
+            "the things they don’t enjoy anymore. No matter the season of life you’re in, we want to help you be "
+            "your most productive self. We pride ourselves in understanding our clients’ unique needs and creating "
+            "systems that work for their day-to-day life.")
+
 def work_photos():
     """Megan's own project photos from the service pages, interleaved by room.
-    Stock photos are left out, and so is one garage photo that shows a client's
-    name on a box."""
-    skip = ("unsplash", "garage-organization-2-image10")
+    Stock photos are left out, and so are the moving photos (they look like
+    stock) and one garage photo that shows a client's name on a box."""
+    skip = ("unsplash", "garage-organization-2-image10", "moving-organization")
     label = {"kitchen-organization": "Organized kitchen", "playroom-organizing": "Organized playroom",
              "closet-organization": "Organized closet", "moving-organization": "Move-in organizing",
              "home-office-organization": "Organized home office", "garage-organization": "Organized garage",
@@ -594,7 +645,7 @@ def build_city_pages():
                        for path, label in picks)
         work = (f'<h2 class="service__sub">Our work</h2>'
                 f'<p class="service__body">Recent projects by the Balance Home Organizing team.</p>'
-                f'<div class="service__gallery">{work}</div>')
+                f'<div class="service__gallery service__gallery--three">{work}</div>')
         near = [n for n in CITIES if n["region"] == c["region"] and n["slug"] != c["slug"]]
         nearby = "".join(f'<a href="{n["slug"]}.html">{e(n["name"])}</a>' for n in near)
         faq = [
@@ -633,10 +684,13 @@ def build_city_pages():
   <h2 class="service__sub">What we organize in {e(name)}</h2>
   <ul class="service__list service__list--links">{services}</ul>
   {work}
+  <h2 class="service__sub">Our approach</h2>
+  <p class="service__body">{e(APPROACH)}</p>
   {areas}
   {HOW_IT_WORKS}
   <h2 class="service__sub">Common questions</h2>
   <div class="city__faq">{faq_html}</div>
+  {related_posts([GENERAL_POSTS[(k + j * 2) % len(GENERAL_POSTS)] for j in range(3)], "../", "Tips from our blog")}
   <h2 class="service__sub">Nearby cities we serve</h2>
   <p class="city__nearby">{nearby}</p>
   <nav class="post-nav" aria-label="More">

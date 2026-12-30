@@ -429,12 +429,16 @@ textarea.input { resize: vertical; min-height: 120px; }
   gap: var(--space-4);
   margin-bottom: var(--space-7);
 }
+.service__gallery--three { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 560px) { .service__gallery--three { grid-template-columns: 1fr; } }
 .service__gallery figure { margin: 0; aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--radius-lg); }
 
 .service__body + .service__body { margin-top: calc(-1 * var(--space-2)); }
 .service__sub { font-size: 22px; line-height: 1.25; margin: var(--space-7) 0 var(--space-3); }
 .service__list { font-size: 17px; line-height: 1.75; padding-left: 1.2em; margin: 0 0 var(--space-6); }
 .service__list li + li { margin-top: var(--space-2); }
+.service__list--plain { list-style: none; padding-left: 0; }
+.service__list--plain li + li { margin-top: var(--space-4); }
 .service__list--links { columns: 2; column-gap: var(--space-7); }
 .service__list--links li { break-inside: avoid; }
 .service__where { font-size: 16px; line-height: 1.7; margin: 0 0 var(--space-5); }
