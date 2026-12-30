@@ -213,6 +213,14 @@ async function handle(request, env, ctx) {
       return Response.redirect(url.toString(), 301);
     }
 
+    // Google Search Console proof of ownership. Google checks this address from
+    // time to time, so it must keep answering exactly like this. Do not remove.
+    if (url.pathname === '/google546e8d26b1fb1ede.html') {
+      return new Response('google-site-verification: google546e8d26b1fb1ede.html', {
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      });
+    }
+
     if (request.method === 'GET' || request.method === 'HEAD') {
       const better = tidy(url);
       if (better) return Response.redirect(better, 301);
