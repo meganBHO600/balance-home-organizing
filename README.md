@@ -139,8 +139,8 @@ Two things are worth knowing if you re-import:
   compares word counts; it exits non-zero if anything imported short. It caught a
   parser bug that was silently truncating posts at the first inline SVG.
 
-Post pages carry the real publish date and author (29 Megan Mossuto, 8 Mike
-Simpson), previous/next navigation in date order, and a link back to the listing.
+Post pages carry the real publish date and author (Megan Mossuto on all 37),
+previous/next navigation in date order, and a link back to the listing.
 Listing pages stay 20 + 17 to match the live pagination.
 
 ---
