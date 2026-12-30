@@ -334,7 +334,7 @@ def build_home():
         "sameAs": [h for h, _, _ in SOCIAL],
     }
     head = f'<script type="application/ld+json">{json.dumps(schema)}</script>\n'
-    return page("index.html", "Balance Home Organizing — Professional Home Organizers in San Diego County and Orange County",
+    return page("index.html", "Home Organizers in San Diego & Orange County | Balance Home Organizing",
                 f"Professional home organizers in San Marcos, CA, serving {SERVICE_AREA}. "
                 "Book a free virtual consultation to bring balance and simplicity to your home.",
                 body, "index.html", overlay_nav=True, head_extra=head)
@@ -625,7 +625,7 @@ def build_city_pages():
         if c.get("areas"):
             areas = (f'<h2 class="service__sub">Neighborhoods we serve in {e(name)}</h2>'
                      f'<p class="service__body">{e(", ".join(c["areas"][:-1]) + " and " + c["areas"][-1] if len(c["areas"]) > 1 else c["areas"][0])}, '
-                     f'and the rest of {e(name)}.</p>')
+                     f'and nearby.</p>')
         story = ""
         if c.get("story"):
             pic = f'<figure class="city__photo">{img("../" + c["photo"], "Home organizing project in " + name)}</figure>' if c.get("photo") else ""
@@ -634,6 +634,7 @@ def build_city_pages():
         # rotated so neighboring city pages do not show the same set. They are
         # labeled as the team's work, not as jobs in this city.
         k = CITIES.index(c)
+        region_txt = 'the rest of San Diego County' if c['region'] == name else c['region']
         picks = []
         for start in (k, k * 7 + 3, k * 11 + 5):
             for step in range(len(WORK_PHOTOS)):
@@ -650,7 +651,7 @@ def build_city_pages():
         nearby = "".join(f'<a href="{n["slug"]}.html">{e(n["name"])}</a>' for n in near)
         faq = [
             (f"Do you serve all of {name}?",
-             f"Yes. We work with homeowners throughout {name} and the rest of {c['region']}."),
+             f"Yes. We work with homeowners throughout {name} and {region_txt if region_txt.startswith('the rest') else 'the rest of ' + region_txt}."),
             ("How do I get started?",
              "Book a free virtual consultation. It takes about 30 minutes, and we cover your organizing "
              "needs and goals, assess how we can help and answer any questions you have."),
@@ -675,7 +676,7 @@ def build_city_pages():
         body = f"""<article class="service city">
   <header class="service__header">
     <h1>Home Organizers in {e(name)}, CA</h1>
-    <p class="service__tagline">Professional home organizing for {e(name)} and {e(c['region'])}.</p>
+    <p class="service__tagline">Professional home organizing for {e(name)} and {e(region_txt)}.</p>
   </header>
   <p class="service__body">{e(c['intro'])}</p>
   <p class="service__body">Balance Home Organizing is a team of professional organizers led by Megan Mossuto. We sort, set up and label your space, and we build systems that fit your day-to-day life, so your home stays organized after we leave.</p>
@@ -691,8 +692,7 @@ def build_city_pages():
   <h2 class="service__sub">Common questions</h2>
   <div class="city__faq">{faq_html}</div>
   {related_posts([GENERAL_POSTS[(k + j * 2) % len(GENERAL_POSTS)] for j in range(3)], "../", "Tips from our blog")}
-  <h2 class="service__sub">Nearby cities we serve</h2>
-  <p class="city__nearby">{nearby}</p>
+  {'<h2 class="service__sub">Nearby cities we serve</h2><p class="city__nearby">' + nearby + '</p>' if nearby else ''}
   <nav class="post-nav" aria-label="More">
     <a href="../service-areas.html">&larr; All service areas</a>
     <a href="../services.html">All services &rarr;</a>
@@ -718,15 +718,15 @@ def build_service_areas():
     <h1>Where We Organize</h1>
     <p class="service__tagline">From South Orange County through San Diego.</p>
   </header>
-  <p class="service__body">Balance Home Organizing serves homes across {SERVICE_AREA}. Choose your city to see how we can help.</p>
+  <p class="service__body">Balance Home Organizing serves homes across {SERVICE_AREA}, plus Temecula. Choose your city to see how we can help.</p>
   {''.join(groups)}
   <p class="service__body">Don&rsquo;t see your city? <a href="contact.html">Send us a message</a> and ask.</p>
 </article>
 
 {cta_band()}"""
     return page("service-areas.html", "Service Areas — Balance Home Organizing",
-                f"Balance Home Organizing serves {len(CITIES)} cities across {SERVICE_AREA}, "
-                "from San Clemente to San Diego. Find your city.",
+                f"Balance Home Organizing serves {len(CITIES)} cities from San Clemente to San Diego, "
+                "across Orange County, San Diego County and Temecula. Find your city.",
                 body, "")
 
 def build_consultation():
@@ -740,9 +740,8 @@ def build_consultation():
               if BOOKING_URL else
               f'<a href="mailto:{CONTACT["email"]}?subject=Virtual%20consultation" class="btn btn-primary">Email us to book</a>')
     rest = (f'<p>Email: <a href="mailto:{CONTACT["email"]}">{CONTACT["email"]}</a></p>'
-            f'<p>Phone Number: <a href="{CONTACT["phone_href"]}">760-571-9292</a></p>'
-            f'<p>Organizing Service Areas:</p><p>{e(CONSULT["areas"])}</p>'
-            f'<p>We also serve Orange County.</p>')
+            f'<p>Phone Number: <a href="{CONTACT["phone_href"]}">760.571.9292</a></p>'
+            f'<p>Organizing Service Areas:</p><p>{SERVICE_AREA}. <a href="service-areas.html">See every city we serve</a>.</p>')
     body = f"""<div class="wrap consult">
   <h1>{e(CONSULT.get('title', 'Book a Virtual Consultation'))}</h1>
   <div class="consult__lead">{lead}</div>
@@ -780,10 +779,9 @@ def build_contact():
     <p class="muted" style="line-height:1.7;margin-bottom:var(--space-8)">Balance Home Organizing was founded by Megan, a professional organizer for Southern California. We are located in San Marcos, California just north of San Diego. Whether you need more information or you just have a question, feel free to check us out or send us a question below.</p>
     <h2 style="font-size:24px;margin-bottom:var(--space-5)">Contact Details</h2>
     <p class="muted" style="margin-bottom:var(--space-4)">Organizing Service Areas:</p>
-    <p class="muted" style="line-height:1.7;margin-bottom:var(--space-2)">San Diego, Temecula, San Marcos, Vista, Oceanside, Carlsbad, Leucadia, Encinitas, Solana Beach, Del Mar, and Rancho Santa Fe</p>
-    <p class="muted" style="line-height:1.7;margin-bottom:var(--space-6)">We also serve Orange County.</p>
+    <p class="muted" style="line-height:1.7;margin-bottom:var(--space-6)">{SERVICE_AREA}. <a href="service-areas.html" style="color:var(--color-salmon);text-decoration:underline">See every city we serve</a>.</p>
     <p class="muted" style="line-height:1.8;margin-bottom:var(--space-3)">Email: <a href="mailto:{CONTACT['email']}" style="color:var(--color-salmon);text-decoration:underline">{CONTACT['email']}</a></p>
-    <p class="muted" style="line-height:1.8">Phone Number: <a href="{CONTACT['phone_href']}">760-571-9292</a></p>
+    <p class="muted" style="line-height:1.8">Phone Number: <a href="{CONTACT['phone_href']}">760.571.9292</a></p>
   </div>
 
   <form class="form" data-form="contact" data-endpoint="/api/contact" novalidate>
