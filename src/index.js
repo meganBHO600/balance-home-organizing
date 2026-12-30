@@ -11,7 +11,7 @@
  * Required secret:  RESEND_API_KEY
  */
 
-import { renderPost, withNewPosts } from './blog.js';
+import { renderPost, withNewPosts, withNewSitemapPosts } from './blog.js';
 import { serveMedia } from './media.js';
 import { adminUser, adminDenied, handleAdminApi } from './admin.js';
 import { adminPage } from './admin-page.js';
@@ -100,15 +100,50 @@ export default {
   },
 };
 
+// Old post address -> new one. Keys are lower case, without ".html".
+const RENAMED = {
+  urvjtlne3fc8wgec1fa1pk92dh07w1: 'the-importance-of-teaching-organization-skills-to-children',
+};
+
 async function handle(request, env, ctx) {
   {
     const url = new URL(request.url);
+
+    // http -> https, permanently, so there is one secure address for Google
+    // and for visitors. (Local previews on localhost are left alone.)
+    if (url.protocol === 'http:' && url.hostname.endsWith(CANONICAL_HOST)) {
+      url.protocol = 'https:';
+      url.hostname = CANONICAL_HOST;
+      return Response.redirect(url.toString(), 301);
+    }
 
     // www -> apex, permanently. Keeps one canonical URL for SEO and means old
     // links and business cards that use www still land in the right place.
     if (url.hostname === `www.${CANONICAL_HOST}`) {
       url.hostname = CANONICAL_HOST;
       return Response.redirect(url.toString(), 301);
+    }
+
+    // The old Squarespace site kept the blog under /tips. Search results, pins
+    // and other sites still link there, so send each old address to its new
+    // home for good (301) instead of "page not found".
+    const tips = url.pathname.match(/^\/tips(?:\/(.*))?$/i);
+    if (tips) {
+      const rest = (tips[1] || '').replace(/\/+$/, '').replace(/\.html$/i, '');
+      const moved = RENAMED[rest.toLowerCase()] || rest;
+      url.pathname = moved ? `/blog/${moved}` : '/blog';
+      return Response.redirect(url.toString(), 301);
+    }
+    // Posts whose address changed on this site.
+    const renamed = url.pathname.match(/^\/blog\/([a-z0-9-]+)(?:\.html)?$/i);
+    if (renamed && RENAMED[renamed[1].toLowerCase()]) {
+      url.pathname = `/blog/${RENAMED[renamed[1].toLowerCase()]}`;
+      return Response.redirect(url.toString(), 301);
+    }
+
+    // The sitemap is built with the static pages; add posts published since.
+    if (url.pathname === '/sitemap.xml' && request.method === 'GET') {
+      return withNewSitemapPosts(env, url.origin, await env.ASSETS.fetch(request));
     }
 
     // Posts come from D1 so Megan can publish without a rebuild. Anything not

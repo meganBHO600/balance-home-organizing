@@ -250,3 +250,37 @@ ${disclosure(post)}
     body,
   });
 }
+
+/**
+ * site/sitemap.xml is written by tools/build.py, so it only knows the posts
+ * that existed at the last build. Add any post Megan has published since, so
+ * Google hears about it without a rebuild. Any failure returns the static file.
+ */
+export async function withNewSitemapPosts(env, origin, res) {
+  if (res.status !== 200) return res;
+  const xml = await res.text();
+  const headers = new Headers(res.headers);
+  headers.delete('etag');
+  headers.delete('content-length');
+  headers.set('content-type', 'application/xml; charset=utf-8');
+  const plain = () => new Response(xml, { status: 200, headers });
+  try {
+    if (!env.DB || !xml.includes('</urlset>')) return plain();
+    const r = await env.DB.prepare(
+      `SELECT slug, published_at FROM posts
+        WHERE status = 'published' ORDER BY published_at DESC`
+    ).all();
+    const rows = (r.results || [])
+      .filter((p) => /^[a-z0-9][a-z0-9-]*$/i.test(p.slug || ''))
+      .filter((p) => !xml.includes(`/blog/${p.slug}</loc>`))
+      .map((p) => {
+        const mod = p.published_at ? `<lastmod>${isoDay(p.published_at)}</lastmod>` : '';
+        return `  <url><loc>${origin}/blog/${p.slug}</loc>${mod}</url>`;
+      });
+    if (!rows.length) return plain();
+    return new Response(xml.replace('</urlset>', `${rows.join('\n')}\n</urlset>`), { status: 200, headers });
+  } catch (err) {
+    console.error('sitemap fell back to static:', err.message);
+    return plain();
+  }
+}

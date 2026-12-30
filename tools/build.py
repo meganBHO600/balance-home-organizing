@@ -25,6 +25,12 @@ SERVICE_PAGES= load("services_detail.json")
 CONSULT      = load("consultation.json")
 PER_PAGE     = 20
 
+ORIGIN = "https://balancehomeorganizing.com"
+SERVICE_AREA = "San Diego County and Orange County"
+# Megan's online calendar. None = the consultation page shows the email button.
+# Paste the link here (in quotes) when she has one; nothing else needs to change.
+BOOKING_URL = None
+
 def e(s):
     return html.escape(s or "", quote=True)
 
@@ -87,7 +93,7 @@ def footer(prefix=""):
   <div class="site-footer__inner">
     <div style="max-width:320px">
       <div class="brand">Balance Home Organizing</div>
-      <p>Professional Organizers in San Marcos, CA<br />Serving Greater San Diego County</p>
+      <p>Professional Organizers in San Marcos, CA<br />Serving {SERVICE_AREA}</p>
     </div>
     <div>
       <p>Location: San Marcos, CA<br />
@@ -99,8 +105,30 @@ def footer(prefix=""):
   </div>
 </footer>"""
 
-def page(filename, title, description, body, current, warm=False, overlay_nav=False, prefix=""):
+def clean_url(filename):
+    """The address visitors and Google actually see: no .html, no index."""
+    path = re.sub(r"(?:^|(?<=/))index\.html$", "", filename)
+    path = re.sub(r"\.html$", "", path)
+    return f"{ORIGIN}/{path}"
+
+SITEMAP = []   # (address, last-changed date) for every page Google should index
+
+def page(filename, title, description, body, current, warm=False, overlay_nav=False, prefix="",
+         index=True, head_extra="", lastmod=None):
     body_cls = ' class="theme-warm"' if warm else ""
+    if index:
+        url = clean_url(filename)
+        SITEMAP.append((url, lastmod))
+        seo = (f'<link rel="canonical" href="{url}" />\n'
+               f'<meta property="og:type" content="website" />\n'
+               f'<meta property="og:site_name" content="Balance Home Organizing" />\n'
+               f'<meta property="og:title" content="{e(title)}" />\n'
+               f'<meta property="og:description" content="{e(description)}" />\n'
+               f'<meta property="og:url" content="{url}" />\n'
+               f'<meta property="og:image" content="{ORIGIN}/{IMAGES["home-hero"]}" />\n')
+    else:
+        seo = '<meta name="robots" content="noindex" />\n'
+    seo += head_extra
     doc = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -108,7 +136,7 @@ def page(filename, title, description, body, current, warm=False, overlay_nav=Fa
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>{e(title)}</title>
 <meta name="description" content="{e(description)}" />
-<link rel="icon" href="{prefix}{IMAGES.get('favicon', 'assets/img/favicon.ico')}" />
+{seo}<link rel="icon" href="{prefix}{IMAGES.get('favicon', 'assets/img/favicon.ico')}" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" />
@@ -139,7 +167,7 @@ def cta_band(prefix=""):
   <div class="cta-band__inner">
     <h2>Let&rsquo;s Get Organized!</h2>
     <p>Book a free, virtual 30 minute consultation to discuss your needs and goals!</p>
-    <a href="{prefix}contact.html" class="btn btn-primary">Get Started</a>
+    <a href="{prefix}consultation.html" class="btn btn-primary">Get Started</a>
   </div>
 </section>"""
 
@@ -149,8 +177,8 @@ def step_rows(steps):
         cta = ""
         if s.get("cta"):
             href = {"./Services.dc.html": "services.html",
-                    "./Contact.dc.html": "contact.html",
-                    "./About.dc.html": "about.html"}.get(s["cta_href"], "contact.html")
+                    "./Contact.dc.html": "consultation.html",
+                    "./About.dc.html": "about.html"}.get(s["cta_href"], "consultation.html")
             cta = f'<a href="{href}" class="btn btn-primary">{e(s["cta"])}</a>'
         out.append(f"""<div class="panel-row">
   <figure>{img(s['local_image'], s['alt'])}</figure>
@@ -218,7 +246,7 @@ def build_archives():
             page(f"blog/{kind}/{term_slug(term)}.html",
                  f"{term} — Balance Home Organizing",
                  f"Organizing tips tagged {term} from Balance Home Organizing.",
-                 body, "blog.html", warm=True, prefix="../../")
+                 body, "blog.html", warm=True, prefix="../../", index=False)
             n += 1
     return n
 
@@ -247,8 +275,8 @@ def build_post(p, newer, older):
 {cta_band(prefix='../')}"""
     return page(f"blog/{p['slug']}.html",
                 f"{p['title']} — Balance Home Organizing",
-                (p.get("excerpt") or p["title"])[:180],
-                body, "blog.html", prefix="../")
+                p.get("excerpt") or p["title"],
+                body, "blog.html", prefix="../", lastmod=d.strftime("%Y-%m-%d"))
 
 # --- pages ------------------------------------------------------------------
 
@@ -286,10 +314,27 @@ def build_home():
 </div>
 
 {cta_band()}"""
-    return page("index.html", "Balance Home Organizing — Professional Home Organizers in San Diego County",
-                "Professional home organizers in San Marcos, CA, serving greater San Diego County. "
+    schema = {
+        "@context": "https://schema.org",
+        "@type": "ProfessionalService",
+        "name": "Balance Home Organizing",
+        "url": ORIGIN + "/",
+        "image": f"{ORIGIN}/{IMAGES['home-hero']}",
+        "logo": f"{ORIGIN}/{IMAGES['logo']}",
+        "telephone": "+1-760-571-9292",
+        "email": CONTACT["email"],
+        "founder": {"@type": "Person", "name": "Megan Mossuto"},
+        "address": {"@type": "PostalAddress", "addressLocality": "San Marcos",
+                    "addressRegion": "CA", "addressCountry": "US"},
+        "areaServed": [{"@type": "AdministrativeArea", "name": "San Diego County, CA"},
+                       {"@type": "AdministrativeArea", "name": "Orange County, CA"}],
+        "sameAs": [h for h, _, _ in SOCIAL],
+    }
+    head = f'<script type="application/ld+json">{json.dumps(schema)}</script>\n'
+    return page("index.html", "Balance Home Organizing — Professional Home Organizers in San Diego County and Orange County",
+                f"Professional home organizers in San Marcos, CA, serving {SERVICE_AREA}. "
                 "Book a free virtual consultation to bring balance and simplicity to your home.",
-                body, "index.html", overlay_nav=True)
+                body, "index.html", overlay_nav=True, head_extra=head)
 
 def build_services():
     detail = {d["slug"]: d for d in SERVICE_PAGES}
@@ -312,7 +357,7 @@ def build_services():
 </div>"""
     return page("services.html", "Services — Balance Home Organizing",
                 "Kitchen, pantry, playroom, closet, moving, home office, garage, nursery and "
-                "bedroom organizing services across San Diego County.",
+                f"bedroom organizing services across {SERVICE_AREA}.",
                 body, "services.html")
 
 def build_process():
@@ -369,16 +414,16 @@ def build_about():
     </figure>
     <div class="prose">
       <h1 style="font-size:clamp(30px,3.6vw,40px);line-height:1.12;margin-bottom:var(--space-4)">About Balance Home</h1>
-      <p>Megan Mossuto is the Owner &amp; Organizer of Balance Home Organizing, a professional home organization company. After many years of the 9-to-5 career in sales, Megan decided to pursue her true passion of connecting and helping others through home organization. Now, Megan and her team are helping clients throughout San Diego County.</p>
+      <p>Megan Mossuto is the Owner &amp; Organizer of Balance Home Organizing, a professional home organization company. After many years of the 9-to-5 career in sales, Megan decided to pursue her true passion of connecting and helping others through home organization. Now, Megan and her team are helping clients throughout {SERVICE_AREA}.</p>
       <p>Organizing a client&rsquo;s home is so much more than just beautifying the space and making it look &lsquo;Pinterest&rsquo; worthy. It&rsquo;s about creating an environment that gives people permission to let go of the things they don&rsquo;t enjoy anymore. No matter the season of life you&rsquo;re in, we want to help you be your most productive self. We pride ourselves in understanding our clients&rsquo; unique needs and creating systems that work for their day-to-day life.</p>
-      <p>We truly feel honored that our team is a trusted, reliable and professional home organization company throughout San Diego County.</p>
+      <p>We truly feel honored that our team is a trusted, reliable and professional home organization company throughout {SERVICE_AREA}.</p>
       <p>Let us help you achieve your organizing goals.</p>
     </div>
   </section>
 </div>"""
     return page("about.html", "About — Balance Home Organizing",
                 "Meet Megan Mossuto and the Balance Home Organizing team, professional home "
-                "organizers serving San Diego County.",
+                f"organizers serving {SERVICE_AREA}.",
                 body, "about.html")
 
 def build_blog():
@@ -392,7 +437,7 @@ def build_blog():
     </div>
   </section>
 </div>"""
-    return page("blog.html", "Tips — Balance Home Organizing",
+    return page("blog.html", "Blog: Home Organizing Tips — Balance Home Organizing",
                 "Organizing tips, product picks and practical guides from the Balance Home "
                 "Organizing team.",
                 body, "blog.html", warm=True)
@@ -408,7 +453,7 @@ def build_blog_older():
     </div>
   </section>
 </div>"""
-    return page("blog-older.html", "Tips, older posts — Balance Home Organizing",
+    return page("blog-older.html", "Blog, older posts — Balance Home Organizing",
                 "Earlier organizing tips and guides from the Balance Home Organizing team.",
                 body, "blog.html", warm=True)
 
@@ -468,18 +513,29 @@ def build_service_pages():
 {cta_band(prefix='../')}"""
         page(f"services/{d['slug']}.html",
              f"{d['title']} organizing — Balance Home Organizing",
-             d["tagline"] or f"{d['title']} organizing in San Diego County.",
+             (f"{d['title']} organizing by Balance Home Organizing, serving {SERVICE_AREA}. "
+              f"{d['tagline']}".strip()),
              body, "services.html", prefix="../")
     return len(SERVICE_PAGES)
 
 def build_consultation():
     paras = CONSULT.get("paragraphs", [])
-    lead = "".join(f"<p>{e(t)}</p>" for t in paras[:2])
-    rest = "".join(f"<p>{e(t)}</p>" for t in paras[2:])
+    # With a calendar link the sentence and the button both point at the
+    # calendar; without one they both say "email", so the page never promises
+    # a calendar that is not there.
+    how = (CONSULT["how_calendar"] if BOOKING_URL else CONSULT["how_email"])
+    lead = f"<p>{e(paras[0])}</p><p>{e(how)}</p>"
+    button = (f'<a href="{e(BOOKING_URL)}" target="_blank" rel="noopener" class="btn btn-primary">Pick a time on our calendar</a>'
+              if BOOKING_URL else
+              f'<a href="mailto:{CONTACT["email"]}?subject=Virtual%20consultation" class="btn btn-primary">Email us to book</a>')
+    rest = (f'<p>Email: <a href="mailto:{CONTACT["email"]}">{CONTACT["email"]}</a></p>'
+            f'<p>Phone Number: <a href="{CONTACT["phone_href"]}">760-571-9292</a></p>'
+            f'<p>Organizing Service Areas:</p><p>{e(CONSULT["areas"])}</p>'
+            f'<p>We also serve Orange County.</p>')
     body = f"""<div class="wrap consult">
   <h1>{e(CONSULT.get('title', 'Book a Virtual Consultation'))}</h1>
   <div class="consult__lead">{lead}</div>
-  <p><a href="mailto:{CONTACT['email']}?subject=Virtual%20consultation" class="btn btn-primary">Email us to book</a></p>
+  <p>{button}</p>
   <div class="consult__details">{rest}</div>
   <p class="consult__alt">Prefer a form? <a href="contact.html">Send us a message</a>.</p>
 </div>
@@ -487,7 +543,8 @@ def build_consultation():
 {cta_band()}"""
     return page("consultation.html",
                 "Book a Virtual Consultation — Balance Home Organizing",
-                "Book a free 30-minute virtual consultation with Balance Home Organizing.",
+                "Book a free 30-minute virtual consultation with Balance Home Organizing, "
+                f"serving {SERVICE_AREA}.",
                 body, "consultation.html")
 
 def build_404():
@@ -497,12 +554,12 @@ def build_404():
     <p>The link may be out of date, or the page may have moved when we rebuilt the site.</p>
   </div>
   <p style="display:flex;gap:var(--space-3);justify-content:center;flex-wrap:wrap;margin-top:var(--space-6)">
-    <a href="/index.html" class="btn btn-primary">Go to the homepage</a>
-    <a href="/blog.html" class="btn btn-ghost">Browse organizing tips</a>
+    <a href="/" class="btn btn-primary">Go to the homepage</a>
+    <a href="/blog" class="btn btn-ghost">Browse organizing tips</a>
   </p>
 </div>"""
     return page("404.html", "Page not found — Balance Home Organizing",
-                "That page could not be found.", body, "")
+                "That page could not be found.", body, "", prefix="/", index=False)
 
 def build_contact():
     body = f"""<div class="wrap split" style="padding-block:var(--space-8)">
@@ -512,7 +569,8 @@ def build_contact():
     <p class="muted" style="line-height:1.7;margin-bottom:var(--space-8)">Balance Home Organizing was founded by Megan, a professional organizer for Southern California. We are located in San Marcos, California just north of San Diego. Whether you need more information or you just have a question, feel free to check us out or send us a question below.</p>
     <h2 style="font-size:24px;margin-bottom:var(--space-5)">Contact Details</h2>
     <p class="muted" style="margin-bottom:var(--space-4)">Organizing Service Areas:</p>
-    <p class="muted" style="line-height:1.7;margin-bottom:var(--space-6)">San Diego, Temecula, San Marcos, Vista, Oceanside, Carlsbad, Leucadia, Encinitas, Solana Beach, Del Mar, and Rancho Santa Fe</p>
+    <p class="muted" style="line-height:1.7;margin-bottom:var(--space-2)">San Diego, Temecula, San Marcos, Vista, Oceanside, Carlsbad, Leucadia, Encinitas, Solana Beach, Del Mar, and Rancho Santa Fe</p>
+    <p class="muted" style="line-height:1.7;margin-bottom:var(--space-6)">We also serve Orange County.</p>
     <p class="muted" style="line-height:1.8;margin-bottom:var(--space-3)">Email: <a href="mailto:{CONTACT['email']}" style="color:var(--color-salmon);text-decoration:underline">{CONTACT['email']}</a></p>
     <p class="muted" style="line-height:1.8">Phone Number: <a href="{CONTACT['phone_href']}">760-571-9292</a></p>
   </div>
@@ -563,8 +621,8 @@ def build_contact():
   </form>
 </div>"""
     return page("contact.html", "Contact — Balance Home Organizing",
-                "Get in touch with Balance Home Organizing in San Marcos, CA. Serving San Diego, "
-                "Carlsbad, Encinitas, Oceanside and more.",
+                "Get in touch with Balance Home Organizing in San Marcos, CA. Serving San Diego "
+                "County and Orange County, including Carlsbad, Encinitas and Oceanside.",
                 body, "contact.html")
 
 def build_join():
@@ -576,11 +634,11 @@ def build_join():
   <div>
     <h1 style="font-size:clamp(34px,4vw,48px);line-height:1.1;margin-bottom:var(--space-5)">Our Team is Growing!</h1>
     <p style="margin-bottom:var(--space-2)">If you or someone you know loves . . . .</p>
-    <ul style="list-style:none;padding:0;margin:0 0 var(--space-5)">
-      <li>* Organizing</li>
-      <li>* Helping others</li>
-      <li>* Making a difference</li>
-      <li>* Enjoys working with a hardworking team</li>
+    <ul style="padding-left:1.2em;margin:0 0 var(--space-5)">
+      <li>Organizing</li>
+      <li>Helping others</li>
+      <li>Making a difference</li>
+      <li>Working with a hardworking team</li>
     </ul>
     <p style="margin-bottom:var(--space-6)">Send us a message for more details!</p>
 
@@ -620,7 +678,7 @@ def build_join():
   </div>
 </div>"""
     return page("join-our-team.html", "Join Our Team — Balance Home Organizing",
-                "Balance Home Organizing is hiring professional organizers in San Diego County.",
+                f"Balance Home Organizing is hiring professional organizers in {SERVICE_AREA}.",
                 body, "")
 
 def emit_chrome():
@@ -667,6 +725,22 @@ def emit_chrome():
 
 CHROME = {}
 
+def emit_sitemap():
+    """site/sitemap.xml lists every page Google should index. The Worker adds
+    any post Megan has published since this file was built (src/index.js)."""
+    rows = []
+    for url, lastmod in SITEMAP:
+        mod = f"<lastmod>{lastmod}</lastmod>" if lastmod else ""
+        rows.append(f"  <url><loc>{url}</loc>{mod}</url>")
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+           + "\n".join(rows) + "\n</urlset>\n")
+    with open(os.path.join(SITE, "sitemap.xml"), "w", encoding="utf-8") as f:
+        f.write(xml)
+    with open(os.path.join(SITE, "robots.txt"), "w", encoding="utf-8") as f:
+        f.write(f"User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n\nSitemap: {ORIGIN}/sitemap.xml\n")
+    return len(rows)
+
 if __name__ == "__main__":
     os.makedirs(SITE, exist_ok=True)
     built = [build_home(), build_services(), build_process(), build_about(),
@@ -688,4 +762,5 @@ if __name__ == "__main__":
     print(f"  blog/*.html            {len(BLOG)} post pages")
     emit_chrome()
     print(f"  src/chrome.json        page shell for Worker-rendered posts")
+    print(f"  sitemap.xml            {emit_sitemap()} addresses, plus robots.txt")
     print(f"\n{len(built) + len(BLOG) + n_services + n_archives} pages built into site/")

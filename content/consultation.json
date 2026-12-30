@@ -9,11 +9,14 @@
     "Email: megan@balancehomeorganizing.com",
     "Phone Number: 760-571-9292",
     "Organizing Service Areas:",
-    "San Diego, Temecula, San Marcos, Vista, Oceanside, Carlsbad, Leucadia, Encinitas, Solana Beach, Del mar, and Rancho Sante Fe"
+    "San Diego, Temecula, San Marcos, Vista, Oceanside, Carlsbad, Leucadia, Encinitas, Solana Beach, Del Mar, and Rancho Santa Fe"
   ],
   "booking_links": [
     "mailto:megan@balancehomeorganizing.com"
   ],
   "images": [],
-  "live_url": "https://balancehomeorganizing.com/consultation"
+  "live_url": "https://balancehomeorganizing.com/consultation",
+  "how_email": "Just email us to book a time, or feel free to reach out directly for any questions using our contact info below.",
+  "how_calendar": "Just schedule a time on our calendar or feel free to reach out directly for any questions using our contact info below.",
+  "areas": "San Diego, Temecula, San Marcos, Vista, Oceanside, Carlsbad, Leucadia, Encinitas, Solana Beach, Del Mar, and Rancho Santa Fe"
 }

@@ -520,3 +520,27 @@ within its paid period.
 
 **Do not touch MX or TXT records** — those are Google Workspace and are not part
 of any website change.
+
+## December 2026 site fixes (branch `site-fixes`, not live)
+
+Held until Megan approves. Nothing here is on `main`, and nothing is deployed.
+
+| Fix | Where |
+|---|---|
+| Old `/tips` addresses redirect (301) to `/blog`; `http` redirects to `https` | `src/index.js` |
+| `sitemap.xml` and `robots.txt`; the Worker adds posts published after the build | `tools/build.py`, `src/blog.js` |
+| Canonical address, social-share tags and business details for Google on every page | `tools/build.py` |
+| "Page not found" page works inside any folder | `tools/build.py` |
+| Every booking button opens the consultation page | `tools/build.py` |
+| Orange County added to the footer, home, about, contact and consultation pages | `tools/build.py` |
+| Calendar link: set `BOOKING_URL` at the top of `tools/build.py` and rebuild | `tools/build.py` |
+| All 37 posts: author, descriptions, photo descriptions, typos, broken links | `content/posts.json` |
+
+**Going live takes two steps, in this order, on the same day:**
+
+1. Merge `site-fixes` into `main` and push. That deploys the pages and the redirects.
+2. Run `db/updates/post-fixes.sql` against the live D1 database. The blog is served
+   from the database, so the post fixes do not show until this runs. If step 1 runs
+   without step 2, the Blog page shows one post twice (the renamed one).
+
+`python3 tools/serve.py 4173` previews the built site the way Cloudflare serves it.
