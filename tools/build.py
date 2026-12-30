@@ -36,11 +36,65 @@ BOOKING_URL = None
 def e(s):
     return html.escape(s or "", quote=True)
 
-def img(path, alt, **attrs):
+_DIMS = {}
+
+def dims(path):
+    """Pixel size of a site image, so the browser can hold its space before it
+    loads (stops the page jumping around, which Google measures)."""
+    rel = re.sub(r"^(?:\.\./)+", "", path)
+    if rel not in _DIMS:
+        try:
+            from PIL import Image
+            with Image.open(os.path.join(SITE, rel)) as im:
+                _DIMS[rel] = im.size
+        except Exception:
+            _DIMS[rel] = None
+    return _DIMS[rel]
+
+def img(path, alt, eager=False, **attrs):
     if not path:
         return ""
     extra = "".join(f' {k.replace("_", "-")}="{e(str(v))}"' for k, v in attrs.items())
-    return f'<img src="{e(path)}" alt="{e(alt)}" loading="lazy" decoding="async"{extra} />'
+    d = dims(path)
+    size = f' width="{d[0]}" height="{d[1]}"' if d and "width" not in attrs else ""
+    load = ' fetchpriority="high" decoding="async"' if eager else ' loading="lazy" decoding="async"'
+    return f'<img src="{e(path)}" alt="{e(alt)}"{size}{load}{extra} />'
+
+def size_body_images(markup, prefix="../"):
+    """Add width and height to photos inside a blog post body."""
+    def fix(m):
+        tag = m.group(0)
+        if " width=" in tag:
+            return tag
+        src = re.search(r'src="([^"]+)"', tag)
+        d = dims(src.group(1)) if src else None
+        return tag.replace("<img ", f'<img width="{d[0]}" height="{d[1]}" ', 1) if d else tag
+    return re.sub(r"<img\b[^>]*>", fix, markup)
+
+def fit_title(title):
+    """Google cuts titles at about 60 characters. A long page name is kept
+    whole and the business name dropped, rather than the other way round."""
+    if len(title) <= 62:
+        return title
+    return re.split(r" (?:—|\|) Balance Home Organizing$", title)[0]
+
+SECTION_NAMES = {"blog": ("Blog", "blog.html"), "services": ("Services", "services.html"),
+                 "home-organizer": ("Service Areas", "service-areas.html")}
+
+def breadcrumbs(filename, title):
+    """Home > section > page, as data Google can show under the result."""
+    if filename in ("index.html", "404.html"):
+        return ""
+    trail = [("Home", ORIGIN + "/")]
+    top = filename.split("/")[0] if "/" in filename else None
+    if top in SECTION_NAMES:
+        trail.append((SECTION_NAMES[top][0], clean_url(SECTION_NAMES[top][1])))
+    name = re.split(r" (?:—|\|) Balance Home Organizing$", title)[0]
+    trail.append((name, clean_url(filename)))
+    data = {"@context": "https://schema.org", "@type": "BreadcrumbList",
+            "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": u}
+                                for i, (n, u) in enumerate(trail)]}
+    return f'<script type="application/ld+json">{json.dumps(data, ensure_ascii=False)}</script>\n'
 
 # --- site chrome ------------------------------------------------------------
 
@@ -116,9 +170,18 @@ def clean_url(filename):
 
 SITEMAP = []   # (address, last-changed date) for every page Google should index
 
+HEAD_COMMON = """<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<meta name="theme-color" content="#ffffff" />
+<link rel="alternate" type="application/rss+xml" title="Balance Home Organizing Blog" href="/blog/rss.xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" />"""
+
 def page(filename, title, description, body, current, warm=False, overlay_nav=False, prefix="",
-         index=True, head_extra="", lastmod=None):
+         index=True, head_extra="", lastmod=None, image=None):
     body_cls = ' class="theme-warm"' if warm else ""
+    title = fit_title(title)
     if index:
         url = clean_url(filename)
         SITEMAP.append((url, lastmod))
@@ -128,7 +191,9 @@ def page(filename, title, description, body, current, warm=False, overlay_nav=Fa
                f'<meta property="og:title" content="{e(title)}" />\n'
                f'<meta property="og:description" content="{e(description)}" />\n'
                f'<meta property="og:url" content="{url}" />\n'
-               f'<meta property="og:image" content="{ORIGIN}/{IMAGES["home-hero"]}" />\n')
+               f'<meta property="og:image" content="{ORIGIN}/{image or IMAGES["home-hero"]}" />\n'
+               f'<meta name="twitter:card" content="summary_large_image" />\n'
+               + breadcrumbs(filename, title))
     else:
         seo = '<meta name="robots" content="noindex" />\n'
     seo += head_extra
@@ -139,10 +204,7 @@ def page(filename, title, description, body, current, warm=False, overlay_nav=Fa
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>{e(title)}</title>
 <meta name="description" content="{e(description)}" />
-{seo}<link rel="icon" href="{prefix}{IMAGES.get('favicon', 'assets/img/favicon.ico')}" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" />
+{seo}{HEAD_COMMON}
 <link rel="stylesheet" href="{prefix}assets/css/styles.css" />
 </head>
 <body{body_cls}>
@@ -268,7 +330,7 @@ def build_post(p, newer, older):
     <h1>{e(p['title'])}</h1>
   </header>
   <div class="post__body">
-{p['body_clean'].replace('%ROOT%', '../')}
+{size_body_images(p['body_clean'].replace('%ROOT%', '../'))}
   </div>
   {terms_block(p)}
   <p class="post__back"><a href="../blog.html">&larr; All tips</a></p>
@@ -279,18 +341,42 @@ def build_post(p, newer, older):
     return page(f"blog/{p['slug']}.html",
                 f"{p['title']} — Balance Home Organizing",
                 p.get("excerpt") or p["title"],
-                body, "blog.html", prefix="../", lastmod=d.strftime("%Y-%m-%d"))
+                body, "blog.html", prefix="../", lastmod=d.strftime("%Y-%m-%d"),
+                image=p.get("local_thumb"))
 
 # --- pages ------------------------------------------------------------------
 
+HOME_FAQ = [
+    ("What does a professional home organizer do?",
+     "We sort, purge and organize the spaces in your home, then set up systems that fit your day-to-day life: "
+     "kitchens and pantries, closets, garages, playrooms, nurseries, home offices, bedrooms and bathrooms. "
+     "We also pack before a move and unpack after one."),
+    ("Which areas do you serve?",
+     f"{SERVICE_AREA}. We are based in San Marcos and work from San Clemente to San Diego."),
+    ("How do I get started?",
+     "Book a free virtual consultation. It takes about 30 minutes. We talk through your space and your goals, "
+     "then put together a plan."),
+]
+
 def build_home():
+    home_services = "".join(
+        f'<li><a href="services/{d["slug"]}.html">{e(SERVICE_EXTRA.get(d["slug"], {}).get("h1") or d["title"])}</a></li>'
+        for d in SERVICE_PAGES)
+    featured = ["san-marcos", "carlsbad", "encinitas", "oceanside", "escondido", "san-diego", "la-jolla",
+                "del-mar", "rancho-santa-fe", "san-clemente", "dana-point", "laguna-niguel", "mission-viejo"]
+    by_slug = {c["slug"]: c for c in CITIES}
+    home_cities = "".join(f'<a href="{city_file(by_slug[x])}">{e(by_slug[x]["name"])}</a>' for x in featured if x in by_slug)
+    home_faq_html = "".join(f"<h3>{e(q)}</h3><p>{e(a)}</p>" for q, a in HOME_FAQ)
+    faq_schema = {"@context": "https://schema.org", "@type": "FAQPage",
+                  "mainEntity": [{"@type": "Question", "name": q,
+                                  "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in HOME_FAQ]}
     body = f"""<section class="hero" style="position:relative;width:100%;min-height:760px;overflow:hidden">
-  <div style="position:absolute;inset:0">{img(IMAGES['home-hero'], 'Organized home interior')}</div>
+  <div style="position:absolute;inset:0">{img(IMAGES['home-hero'], 'Organized home interior', eager=True)}</div>
   <div style="position:absolute;inset:0;background:rgba(255,255,255,0.72)"></div>
   {nav('index.html', overlay=True)}
   <div style="position:relative;max-width:900px;margin:0 auto;padding:clamp(60px,10vh,120px) var(--edge) 0;text-align:center">
     <h1 style="font-size:clamp(34px,4.6vw,58px);line-height:1.18">Is your home clutter causing you stress?</h1>
-    <p style="font-size:17px;max-width:56ch;margin:var(--space-4) auto 0;color:color-mix(in srgb, var(--color-text) 82%, transparent)">We are a team of professional organizers, located in San Diego, dedicated to bringing balance and simplicity in your home through organized living.</p>
+    <p style="font-size:17px;max-width:56ch;margin:var(--space-4) auto 0;color:color-mix(in srgb, var(--color-text) 82%, transparent)">We are a team of professional organizers, located in San Diego County, dedicated to bringing balance and simplicity to your home through organized living.</p>
     <div style="display:flex;gap:var(--space-3);flex-wrap:wrap;justify-content:center;margin-top:var(--space-6)">
       <a href="services.html" class="btn btn-primary">See Services</a>
     </div>
@@ -314,6 +400,21 @@ def build_home():
     <h2 class="section__title">Our Process</h2>
     {step_rows(STEPS_HOME)}
   </section>
+
+  <hr class="hr" />
+
+  <section class="section home-more">
+    <h2 class="section__title">Home Organizing Services</h2>
+    <p class="home-more__lead">{e(APPROACH)}</p>
+    <ul class="service__list service__list--links">{home_services}</ul>
+
+    <h2 class="section__title">Where We Organize</h2>
+    <p class="home-more__lead">We organize homes across {SERVICE_AREA}, from San Clemente to San Diego. <a href="service-areas.html">See every city we serve</a>.</p>
+    <p class="city__nearby">{home_cities}</p>
+
+    <h2 class="section__title">Common Questions</h2>
+    <div class="city__faq">{home_faq_html}</div>
+  </section>
 </div>
 
 {cta_band()}"""
@@ -333,14 +434,19 @@ def build_home():
                        {"@type": "AdministrativeArea", "name": "Orange County, CA"}],
         "sameAs": [h for h, _, _ in SOCIAL],
     }
-    head = f'<script type="application/ld+json">{json.dumps(schema)}</script>\n'
-    return page("index.html", "Home Organizers in San Diego & Orange County | Balance Home Organizing",
+    head = (f'<script type="application/ld+json">{json.dumps(schema)}</script>\n'
+            f'<script type="application/ld+json">{json.dumps(faq_schema, ensure_ascii=False)}</script>\n'
+            f'<link rel="preload" as="image" href="{IMAGES["home-hero"]}" fetchpriority="high" />\n')
+    return page("index.html", "Balance Home Organizing | San Diego & Orange County Organizers",
                 f"Professional home organizers in San Marcos, CA, serving {SERVICE_AREA}. "
-                "Book a free virtual consultation to bring balance and simplicity to your home.",
+                "Book a free virtual consultation today.",
                 body, "index.html", overlay_nav=True, head_extra=head)
 
 def build_services():
     detail = {d["slug"]: d for d in SERVICE_PAGES}
+    service_links = "".join(
+        f'<li><a href="services/{d["slug"]}.html">{e(SERVICE_EXTRA.get(d["slug"], {}).get("h1") or d["title"])}</a></li>'
+        for d in SERVICE_PAGES)
     tiles = []
     for s in SERVICES:
         slug = s["href"].rstrip("/").split("/")[-1]
@@ -352,12 +458,21 @@ def build_services():
 </a>""")
     body = f"""<div class="wrap">
   <section class="section">
-    <h1 class="visually-hidden">Services</h1>
+    <h1 class="visually-hidden">Home Organizing Services</h1>
     <div class="circle-grid">
 {chr(10).join(tiles)}
     </div>
   </section>
-</div>"""
+  <article class="service" style="padding-top:0">
+    <h2 class="service__sub">Home organizing services for every room</h2>
+    <p class="service__body">{e(APPROACH)}</p>
+    <ul class="service__list service__list--links">{service_links}</ul>
+    {HOW_IT_WORKS}
+    <p class="service__where">We organize homes across {SERVICE_AREA}. <a href="service-areas.html">See every city we serve</a>.</p>
+  </article>
+</div>
+
+{cta_band()}"""
     return page("services.html", "Services — Balance Home Organizing",
                 "Kitchen, pantry, playroom, closet, moving, home office, garage, nursery and "
                 f"bedroom organizing services across {SERVICE_AREA}.",
@@ -385,6 +500,12 @@ def build_process():
   </section>
 
   <hr class="hr" />
+
+  <section class="section home-more">
+    <h2 class="section__title">Common Questions</h2>
+    <div class="city__faq">{"".join(f"<h3>{e(q)}</h3><p>{e(a)}</p>" for q, a in HOME_FAQ)}</div>
+    <p class="home-more__lead" style="margin-top:var(--space-6)"><a href="services.html">See our services</a> or <a href="service-areas.html">find your city</a>.</p>
+  </section>
 </div>
 
 {cta_band()}"""
@@ -423,7 +544,18 @@ def build_about():
       <p>Let us help you achieve your organizing goals.</p>
     </div>
   </section>
-</div>"""
+
+  <hr class="hr" />
+
+  <section class="section home-more">
+    <h2 class="section__title">What We Organize</h2>
+    <ul class="service__list service__list--links">{"".join(f'<li><a href="services/{d["slug"]}.html">{e(SERVICE_EXTRA.get(d["slug"], {}).get("h1") or d["title"])}</a></li>' for d in SERVICE_PAGES)}</ul>
+    <h2 class="section__title">Where We Organize</h2>
+    <p class="home-more__lead">We organize homes across {SERVICE_AREA}, from San Clemente to San Diego. <a href="service-areas.html">See every city we serve</a>.</p>
+  </section>
+</div>
+
+{cta_band()}"""
     return page("about.html", "About — Balance Home Organizing",
                 "Meet Megan Mossuto and the Balance Home Organizing team, professional home "
                 f"organizers serving {SERVICE_AREA}.",
@@ -529,7 +661,16 @@ def build_service_pages():
              f"{x.get('h1') or d['title']} — Balance Home Organizing",
              f"{x.get('h1') or d['title']} by Balance Home Organizing, serving {SERVICE_AREA}. "
              "Book a free 30-minute virtual consultation.",
-             body, "services.html", prefix="../")
+             body, "services.html", prefix="../",
+             head_extra='<script type="application/ld+json">' + json.dumps({
+                 "@context": "https://schema.org", "@type": "Service",
+                 "name": x.get("h1") or d["title"], "serviceType": "Home organizing",
+                 "url": clean_url(f"services/{d['slug']}.html"),
+                 "provider": {"@type": "ProfessionalService", "name": "Balance Home Organizing",
+                              "url": ORIGIN + "/", "telephone": "+1-760-571-9292"},
+                 "areaServed": [{"@type": "AdministrativeArea", "name": "San Diego County, CA"},
+                                {"@type": "AdministrativeArea", "name": "Orange County, CA"}],
+             }, ensure_ascii=False) + "</script>\n")
     return len(SERVICE_PAGES)
 
 HOW_IT_WORKS = """<h2 class="service__sub">How it works</h2>
@@ -907,10 +1048,7 @@ def emit_chrome():
 <title>@@TITLE@@</title>
 <meta name="description" content="@@DESCRIPTION@@" />
 @@HEAD_EXTRA@@
-<link rel="icon" href="{prefix}{IMAGES.get('favicon', 'assets/img/favicon.ico')}" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" />
+{HEAD_COMMON}
 <link rel="stylesheet" href="{prefix}assets/css/styles.css" />
 </head>
 <body{' class="theme-warm"' if warm else ''}>
@@ -950,6 +1088,49 @@ def emit_sitemap():
         f.write(f"User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n\nSitemap: {ORIGIN}/sitemap.xml\n")
     return len(rows)
 
+def emit_icons():
+    """Browsers and phones ask for these two at the top of the site."""
+    import shutil
+    shutil.copyfile(os.path.join(SITE, IMAGES.get("favicon", "assets/img/favicon.ico")),
+                    os.path.join(SITE, "favicon.ico"))
+    from PIL import Image
+    logo = Image.open(os.path.join(SITE, IMAGES["logo"])).convert("RGBA")
+    tile = Image.new("RGBA", (180, 180), (255, 255, 255, 255))
+    logo.thumbnail((140, 140), Image.LANCZOS)
+    tile.paste(logo, ((180 - logo.width) // 2, (180 - logo.height) // 2), logo)
+    tile.convert("RGB").save(os.path.join(SITE, "apple-touch-icon.png"), "PNG", optimize=True)
+
+def emit_feed():
+    """site/blog/rss.xml: the blog as a feed, for feed readers and for tools
+    that post new articles to Pinterest or email. The Worker serves a live
+    version from the database and falls back to this file."""
+    from email.utils import format_datetime
+    items = []
+    for p in BLOG[:20]:
+        d = post_date(p).replace(tzinfo=datetime.timezone.utc)
+        url = clean_url(f"blog/{p['slug']}.html")
+        items.append(f"<item><title>{e(p['title'])}</title><link>{url}</link><guid>{url}</guid>"
+                     f"<pubDate>{format_datetime(d)}</pubDate>"
+                     f"<description>{e(p.get('excerpt') or p['title'])}</description></item>")
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>'
+           f"<title>Balance Home Organizing Blog</title><link>{ORIGIN}/blog</link>"
+           "<description>Home organizing tips from Balance Home Organizing.</description>"
+           "<language>en-us</language>\n" + "\n".join(items) + "\n</channel></rss>\n")
+    with open(os.path.join(SITE, "blog", "rss.xml"), "w", encoding="utf-8") as f:
+        f.write(xml)
+
+def emit_image_sizes():
+    """src/imgdims.json: photo sizes the Worker adds to posts it renders."""
+    out = {}
+    for d, _, files in os.walk(os.path.join(SITE, "assets", "img")):
+        for n in files:
+            rel = os.path.relpath(os.path.join(d, n), SITE).replace(os.sep, "/")
+            size = dims(rel)
+            if size:
+                out[rel] = list(size)
+    with open(os.path.join(ROOT, "src", "imgdims.json"), "w", encoding="utf-8") as f:
+        json.dump(out, f, sort_keys=True)
+
 if __name__ == "__main__":
     os.makedirs(SITE, exist_ok=True)
     built = [build_home(), build_services(), build_process(), build_about(),
@@ -974,6 +1155,7 @@ if __name__ == "__main__":
                    BLOG[i + 1] if i + 1 < len(BLOG) else None)
     print(f"  blog/*.html            {len(BLOG)} post pages")
     emit_chrome()
+    emit_icons(); emit_feed(); emit_image_sizes()
     print(f"  src/chrome.json        page shell for Worker-rendered posts")
     print(f"  sitemap.xml            {emit_sitemap()} addresses, plus robots.txt")
     print(f"\n{len(built) + len(BLOG) + n_services + n_archives + n_cities} pages built into site/")

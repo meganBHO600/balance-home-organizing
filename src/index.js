@@ -11,7 +11,7 @@
  * Required secret:  RESEND_API_KEY
  */
 
-import { renderPost, withNewPosts, withNewSitemapPosts } from './blog.js';
+import { renderPost, withNewPosts, withNewSitemapPosts, feed } from './blog.js';
 import { serveMedia } from './media.js';
 import { adminUser, adminDenied, handleAdminApi } from './admin.js';
 import { adminPage } from './admin-page.js';
@@ -91,14 +91,103 @@ const CANONICAL_HOST = 'balancehomeorganizing.com';
 
 export default {
   async fetch(request, env, ctx) {
+    let res;
     try {
-      return await handle(request, env, ctx);
+      res = await handle(request, env, ctx);
     } catch (err) {
       console.error('unhandled error, serving static:', err && err.message);
-      return env.ASSETS.fetch(request);
+      res = await env.ASSETS.fetch(request);
+    }
+    try {
+      return finish(res, new URL(request.url));
+    } catch {
+      return res;
     }
   },
 };
+
+/**
+ * Headers every response should carry: let browsers keep photos and styles so
+ * repeat visits are fast, and the standard safety headers browsers and
+ * site-checkers look for.
+ */
+function finish(res, url) {
+  const h = new Headers(res.headers);
+  const p = url.pathname;
+  if (res.status === 200) {
+    if (/^\/assets\/img\//.test(p) || p === '/favicon.ico' || p === '/apple-touch-icon.png') {
+      h.set('cache-control', 'public, max-age=2592000');
+    } else if (/^\/assets\/(?:css|js|icons)\//.test(p)) {
+      h.set('cache-control', 'public, max-age=3600, stale-while-revalidate=86400');
+    }
+  }
+  h.set('x-content-type-options', 'nosniff');
+  h.set('referrer-policy', 'strict-origin-when-cross-origin');
+  h.set('strict-transport-security', 'max-age=31536000');
+  h.set('x-frame-options', 'SAMEORIGIN');
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+}
+
+// Addresses people guess, old Squarespace-style names and short service names,
+// each sent for good (301) to the page that answers them. Keys are lower case.
+const ALIASES = {
+  '/home': '/', '/index': '/',
+  '/contact-us': '/contact', '/contactus': '/contact',
+  '/our-process': '/process', '/how-it-works': '/process',
+  '/favorite-products': '/products', '/shop': '/products', '/store': '/products',
+  '/about-us': '/about', '/team': '/about', '/our-team': '/about',
+  '/join': '/join-our-team', '/careers': '/join-our-team', '/jobs': '/join-our-team',
+  '/book': '/consultation', '/booking': '/consultation', '/schedule': '/consultation',
+  '/virtual-consultation': '/consultation', '/free-consultation': '/consultation',
+  '/service-area': '/service-areas', '/areas': '/service-areas', '/locations': '/service-areas',
+  '/home-organizer': '/service-areas',
+  '/feed': '/blog/rss.xml', '/rss': '/blog/rss.xml', '/rss.xml': '/blog/rss.xml', '/blog/feed': '/blog/rss.xml',
+  '/services/kitchen': '/services/kitchen-organization', '/services/pantry': '/services/kitchen-organization',
+  '/services/closet': '/services/closet-organization', '/services/garage': '/services/garage-organization',
+  '/services/playroom': '/services/playroom-organizing', '/services/nursery': '/services/nursery-organization',
+  '/services/home-office': '/services/home-office-organization', '/services/office': '/services/home-office-organization',
+  '/services/moving': '/services/moving-organization', '/services/bedroom': '/services/bedroom-bathroom-organizing',
+  '/services/bathroom': '/services/bedroom-bathroom-organizing',
+};
+
+const termSlug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'untagged';
+
+/**
+ * One clean address per page. Returns the address to send the visitor to, or
+ * null when the one they asked for is already right. Squarespace answered to
+ * capital letters, a trailing slash and "?category=" links; without this each
+ * of those was a "page not found" after the move.
+ */
+function tidy(url) {
+  const p = url.pathname;
+  if (/^\/(?:api|media|assets|admin|tips)(?:\/|$)/i.test(p)) {
+    // /tips is handled below; the rest are not pages. Old blog links with a
+    // "?category=" or "?format=rss" still need translating, wherever they point.
+    if (!/^\/tips\/?$/i.test(p)) return null;
+  }
+  if (/^\/(?:blog|tips)\/?$/i.test(p) && url.search) {
+    const q = new URLSearchParams(url.search);
+    if ((q.get('format') || '').toLowerCase() === 'rss') return `${url.origin}/blog/rss.xml`;
+    if (q.get('category')) return `${url.origin}/blog/category/${termSlug(q.get('category'))}`;
+    if (q.get('tag')) return `${url.origin}/blog/tag/${termSlug(q.get('tag'))}`;
+  }
+  if (/^\/tips/i.test(p)) return null;
+
+  let to = p;
+  const term = to.match(/^\/blog\/(category|tag)\/([^/]+?)(?:\.html)?\/?$/i);
+  if (term) {
+    let name = term[2];
+    try { name = decodeURIComponent(name); } catch { /* keep as typed */ }
+    to = `/blog/${term[1].toLowerCase()}/${termSlug(name)}`;
+  } else {
+    to = to.toLowerCase().replace(/\/index\.html$/, '/').replace(/\.html$/, '');
+    if (to.length > 1) to = to.replace(/\/+$/, '');
+    if (ALIASES[to]) to = ALIASES[to];
+    const post = to.match(/^\/blog\/([a-z0-9-]+)$/);
+    if (post && RENAMED[post[1]]) to = `/blog/${RENAMED[post[1]]}`;
+  }
+  return to === p ? null : `${url.origin}${to}${url.search}`;
+}
 
 // Old post address -> new one. Keys are lower case, without ".html".
 const RENAMED = {
@@ -122,6 +211,20 @@ async function handle(request, env, ctx) {
     if (url.hostname === `www.${CANONICAL_HOST}`) {
       url.hostname = CANONICAL_HOST;
       return Response.redirect(url.toString(), 301);
+    }
+
+    if (request.method === 'GET' || request.method === 'HEAD') {
+      const better = tidy(url);
+      if (better) return Response.redirect(better, 301);
+    }
+
+    // The blog as a feed. Live from the database; the built copy is the fallback.
+    if (url.pathname === '/blog/rss.xml' && env.DB && request.method === 'GET') {
+      try {
+        return await feed(env, url.origin);
+      } catch (err) {
+        console.error('feed fell back to static:', err.message);
+      }
     }
 
     // The old Squarespace site kept the blog under /tips. Search results, pins

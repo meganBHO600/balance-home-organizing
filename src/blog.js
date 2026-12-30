@@ -9,6 +9,7 @@
  * working before and during the migration.
  */
 import chrome from './chrome.json';
+import imgDims from './imgdims.json';
 import { isAmazon } from './sanitize.js';
 
 const esc = (s) =>
@@ -51,6 +52,48 @@ function isoDay(ms) {
   return new Date(ms).toLocaleDateString('en-CA', { timeZone: SITE_TZ });
 }
 
+/** Google cuts titles at about 60 characters: keep a long post title whole and drop the business name. */
+export function fitTitle(title) {
+  const full = `${title} — Balance Home Organizing`;
+  return full.length <= 62 ? full : title;
+}
+
+/**
+ * Add width and height to the site's own photos in a post, so the page does
+ * not jump around while they load. Sizes come from imgdims.json (built by
+ * tools/build.py); photos uploaded from the editor are left as they are.
+ */
+export function sizeImages(markup) {
+  return String(markup || '').replace(/<img\b[^>]*>/gi, (tag) => {
+    if (/\swidth=/i.test(tag)) return tag;
+    const src = /src="([^"]+)"/i.exec(tag);
+    const d = src && imgDims[src[1].replace(/^(?:\.\.\/|\/)+/, '')];
+    return d ? tag.replace(/<img\s/i, `<img width="${d[0]}" height="${d[1]}" `) : tag;
+  });
+}
+
+/** The blog as a feed (RSS), newest first, straight from the database. */
+export async function feed(env, origin) {
+  const r = await env.DB.prepare(
+    `SELECT slug, title, excerpt, published_at FROM posts
+      WHERE status = 'published' ORDER BY published_at DESC LIMIT 20`
+  ).all();
+  const items = (r.results || []).map((p) => {
+    const url = `${origin}/blog/${p.slug}`;
+    return `<item><title>${esc(p.title)}</title><link>${esc(url)}</link><guid>${esc(url)}</guid>` +
+      `<pubDate>${new Date(p.published_at || Date.now()).toUTCString()}</pubDate>` +
+      `<description>${esc(p.excerpt || p.title)}</description></item>`;
+  });
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel>` +
+    `<title>Balance Home Organizing Blog</title><link>${origin}/blog</link>` +
+    `<description>Home organizing tips from Balance Home Organizing.</description><language>en-us</language>\n` +
+    `${items.join('\n')}\n</channel></rss>\n`;
+  return new Response(xml, {
+    status: 200,
+    headers: { 'content-type': 'application/rss+xml; charset=utf-8', 'cache-control': 'public, max-age=600' },
+  });
+}
+
 /** Open Graph + article schema so a pin created from this URL fills itself in. */
 function postHead(post, origin) {
   const url = `${origin}/blog/${post.slug}`;
@@ -67,15 +110,26 @@ function postHead(post, origin) {
     mainEntityOfPage: url,
     image: abs || undefined,
   };
+  const crumbs = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${origin}/` },
+      { '@type': 'ListItem', position: 2, name: 'Blog', item: `${origin}/blog` },
+      { '@type': 'ListItem', position: 3, name: post.title, item: url },
+    ],
+  };
   return [
     `<link rel="canonical" href="${esc(url)}" />`,
     `<meta property="og:type" content="article" />`,
+    `<meta property="og:site_name" content="Balance Home Organizing" />`,
     `<meta property="og:title" content="${esc(post.title)}" />`,
     `<meta property="og:description" content="${esc(post.excerpt || post.title)}" />`,
     `<meta property="og:url" content="${esc(url)}" />`,
     abs ? `<meta property="og:image" content="${esc(abs)}" />` : '',
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<script type="application/ld+json">${JSON.stringify(schema)}</script>`,
+    `<script type="application/ld+json">${JSON.stringify(crumbs)}</script>`,
   ].filter(Boolean).join('\n');
 }
 
@@ -234,7 +288,7 @@ async function postPage(env, post, origin, preview = false) {
     <h1>${esc(post.title)}</h1>
   </header>
   <div class="post__body">
-${post.body_html}
+${sizeImages(post.body_html)}
 ${productsBlock(post)}
 ${disclosure(post)}
   </div>
@@ -244,7 +298,7 @@ ${disclosure(post)}
 </article>`;
 
   return shell('post', {
-    title: `${post.title} — Balance Home Organizing`,
+    title: fitTitle(post.title),
     description: (post.excerpt || post.title).slice(0, 180),
     headExtra: postHead(post, origin),
     body,

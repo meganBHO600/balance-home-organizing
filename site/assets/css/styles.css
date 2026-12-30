@@ -644,3 +644,11 @@ textarea.input { resize: vertical; min-height: 120px; }
 @media print {
   .nav, .site-footer, .cta-band { display: none; }
 }
+
+/* Home page: services, service areas and common questions */
+.home-more { max-width: 820px; margin-inline: auto; }
+.home-more .section__title { margin-top: var(--space-9, 72px); margin-bottom: var(--space-5); }
+.home-more .section__title:first-child { margin-top: 0; }
+.home-more__lead { font-size: 17px; line-height: 1.75; margin-bottom: var(--space-5); text-align: center; }
+.home-more .service__list--links { max-width: 640px; margin-inline: auto; }
+.home-more .city__nearby { justify-content: center; }
