@@ -583,7 +583,13 @@ def build_city_pages():
         # rotated so neighboring city pages do not show the same set. They are
         # labeled as the team's work, not as jobs in this city.
         k = CITIES.index(c)
-        picks = [WORK_PHOTOS[(k * 3 + j * 5) % len(WORK_PHOTOS)] for j in range(3)]
+        picks = []
+        for start in (k, k * 7 + 3, k * 11 + 5):
+            for step in range(len(WORK_PHOTOS)):
+                cand = WORK_PHOTOS[(start + step) % len(WORK_PHOTOS)]
+                if cand[1] not in [p[1] for p in picks]:
+                    picks.append(cand)
+                    break
         work = "".join(f'<figure>{img("../" + path, label + " by Balance Home Organizing")}</figure>'
                        for path, label in picks)
         work = (f'<h2 class="service__sub">Our work</h2>'
