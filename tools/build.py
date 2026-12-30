@@ -539,6 +539,24 @@ HOW_IT_WORKS = """<h2 class="service__sub">How it works</h2>
 
 REGION_ORDER = ["South Orange County", "North County San Diego", "San Diego", "Southwest Riverside County"]
 
+def work_photos():
+    """Megan's own project photos from the service pages, interleaved by room.
+    Stock photos are left out, and so is one garage photo that shows a client's
+    name on a box."""
+    skip = ("unsplash", "garage-organization-2-image10")
+    label = {"kitchen-organization": "Organized kitchen", "playroom-organizing": "Organized playroom",
+             "closet-organization": "Organized closet", "moving-organization": "Move-in organizing",
+             "home-office-organization": "Organized home office", "garage-organization": "Organized garage",
+             "nursery-organization": "Organized nursery", "bedroom-bathroom-organizing": "Organized bedroom and bathroom"}
+    cols = [[(u, label[d["slug"]]) for u in d.get("local_images", []) if not any(x in u for x in skip)]
+            for d in SERVICE_PAGES]
+    out = []
+    for i in range(max(len(c) for c in cols)):
+        out += [c[i] for c in cols if i < len(c)]
+    return out
+
+WORK_PHOTOS = work_photos()
+
 def city_file(c):
     return f"home-organizer/{c['slug']}.html"
 
@@ -561,6 +579,16 @@ def build_city_pages():
         if c.get("story"):
             pic = f'<figure class="city__photo">{img("../" + c["photo"], "Home organizing project in " + name)}</figure>' if c.get("photo") else ""
             story = f'<h2 class="service__sub">A recent project in {e(name)}</h2>{pic}<p class="service__body">{e(c["story"])}</p>'
+        # Megan's own project photos, three per page from three different rooms,
+        # rotated so neighboring city pages do not show the same set. They are
+        # labeled as the team's work, not as jobs in this city.
+        k = CITIES.index(c)
+        picks = [WORK_PHOTOS[(k * 3 + j * 5) % len(WORK_PHOTOS)] for j in range(3)]
+        work = "".join(f'<figure>{img("../" + path, label + " by Balance Home Organizing")}</figure>'
+                       for path, label in picks)
+        work = (f'<h2 class="service__sub">Our work</h2>'
+                f'<p class="service__body">Recent projects by the Balance Home Organizing team.</p>'
+                f'<div class="service__gallery">{work}</div>')
         near = [n for n in CITIES if n["region"] == c["region"] and n["slug"] != c["slug"]]
         nearby = "".join(f'<a href="{n["slug"]}.html">{e(n["name"])}</a>' for n in near)
         faq = [
@@ -598,6 +626,7 @@ def build_city_pages():
   {story}
   <h2 class="service__sub">What we organize in {e(name)}</h2>
   <ul class="service__list service__list--links">{services}</ul>
+  {work}
   {areas}
   {HOW_IT_WORKS}
   <h2 class="service__sub">Common questions</h2>
