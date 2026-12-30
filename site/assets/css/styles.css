@@ -401,8 +401,8 @@ textarea.input { resize: vertical; min-height: 120px; }
   font-size: 14px;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius);
-  background: var(--color-accent-100);
-  color: var(--color-accent-700);
+  background: #ecebe7;
+  color: var(--color-text);
 }
 .form-status[hidden] { display: none; }
 

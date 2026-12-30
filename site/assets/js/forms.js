@@ -36,8 +36,10 @@
     if (!box) return;
     box.textContent = message;
     box.hidden = false;
-    box.style.background = tone === 'error' ? '#f7e6e1' : 'var(--color-accent-100)';
-    box.style.color = tone === 'error' ? '#8a3d29' : 'var(--color-accent-700)';
+    // Green means it worked, pink means something needs fixing, grey is "in progress".
+    var look = { ok: ['#e6eee8', '#34453a'], error: ['#f7e6e1', '#8a3d29'] }[tone] || ['#ecebe7', '#4a433a'];
+    box.style.background = look[0];
+    box.style.color = look[1];
   }
 
   function mailtoUrl(form, kind) {
@@ -85,7 +87,7 @@
           return r.json().catch(function () { return {}; }).then(function (body) {
             if (!r.ok) throw new Error(body.error || 'Request failed');
             form.reset();
-            status(form, 'Message sent. We usually reply within a business day.');
+            status(form, 'Message sent. We usually reply within a business day.', 'ok');
           });
         }).catch(function (err) {
           // fall back to the visitor's mail client so a submission is never lost
