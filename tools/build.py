@@ -71,6 +71,13 @@ def size_body_images(markup, prefix="../"):
         return tag.replace("<img ", f'<img width="{d[0]}" height="{d[1]}" ', 1) if d else tag
     return re.sub(r"<img\b[^>]*>", fix, markup)
 
+def asset_v(rel):
+    """Short fingerprint of a style or script file. It goes on the end of the
+    file's address so browsers fetch the new copy the moment the file changes,
+    instead of showing a saved old one."""
+    import hashlib
+    return hashlib.md5(open(os.path.join(SITE, "assets", rel), "rb").read()).hexdigest()[:8]
+
 def ld(data):
     """Structured data as text that is safe inside a <script> tag."""
     return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
@@ -209,7 +216,7 @@ def page(filename, title, description, body, current, warm=False, overlay_nav=Fa
 <title>{e(title)}</title>
 <meta name="description" content="{e(description)}" />
 {seo}{HEAD_COMMON}
-<link rel="stylesheet" href="{prefix}assets/css/styles.css" />
+<link rel="stylesheet" href="{prefix}assets/css/styles.css?v={asset_v("css/styles.css")}" />
 </head>
 <body{body_cls}>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -218,7 +225,7 @@ def page(filename, title, description, body, current, warm=False, overlay_nav=Fa
 {body}
 </main>
 {footer(prefix)}
-<script src="{prefix}assets/js/forms.js" defer></script>
+<script src="{prefix}assets/js/forms.js?v={asset_v("js/forms.js")}" defer></script>
 </body>
 </html>
 """
@@ -1053,7 +1060,7 @@ def emit_chrome():
 <meta name="description" content="@@DESCRIPTION@@" />
 @@HEAD_EXTRA@@
 {HEAD_COMMON}
-<link rel="stylesheet" href="{prefix}assets/css/styles.css" />
+<link rel="stylesheet" href="{prefix}assets/css/styles.css?v={asset_v("css/styles.css")}" />
 </head>
 <body{' class="theme-warm"' if warm else ''}>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -1062,7 +1069,7 @@ def emit_chrome():
 {marker}
 </main>
 {footer(prefix)}
-<script src="{prefix}assets/js/forms.js" defer></script>
+<script src="{prefix}assets/js/forms.js?v={asset_v("js/forms.js")}" defer></script>
 </body>
 </html>
 """
