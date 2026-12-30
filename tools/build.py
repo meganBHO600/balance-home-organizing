@@ -41,7 +41,7 @@ _DIMS = {}
 def dims(path):
     """Pixel size of a site image, so the browser can hold its space before it
     loads (stops the page jumping around, which Google measures)."""
-    rel = re.sub(r"^(?:\.\./)+", "", path)
+    rel = re.sub(r"^(?:\.\./|/)+", "", path)
     if rel not in _DIMS:
         try:
             from PIL import Image
@@ -71,6 +71,10 @@ def size_body_images(markup, prefix="../"):
         return tag.replace("<img ", f'<img width="{d[0]}" height="{d[1]}" ', 1) if d else tag
     return re.sub(r"<img\b[^>]*>", fix, markup)
 
+def ld(data):
+    """Structured data as text that is safe inside a <script> tag."""
+    return json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+
 def fit_title(title):
     """Google cuts titles at about 60 characters. A long page name is kept
     whole and the business name dropped, rather than the other way round."""
@@ -94,7 +98,7 @@ def breadcrumbs(filename, title):
     data = {"@context": "https://schema.org", "@type": "BreadcrumbList",
             "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": u}
                                 for i, (n, u) in enumerate(trail)]}
-    return f'<script type="application/ld+json">{json.dumps(data, ensure_ascii=False)}</script>\n'
+    return f'<script type="application/ld+json">{ld(data)}</script>\n'
 
 # --- site chrome ------------------------------------------------------------
 
@@ -352,7 +356,7 @@ HOME_FAQ = [
      "kitchens and pantries, closets, garages, playrooms, nurseries, home offices, bedrooms and bathrooms. "
      "We also pack before a move and unpack after one."),
     ("Which areas do you serve?",
-     f"{SERVICE_AREA}. We are based in San Marcos and work from San Clemente to San Diego."),
+     f"{SERVICE_AREA}, plus Temecula. We are based in San Marcos."),
     ("How do I get started?",
      "Book a free virtual consultation. It takes about 30 minutes. We talk through your space and your goals, "
      "then put together a plan."),
@@ -409,7 +413,7 @@ def build_home():
     <ul class="service__list service__list--links">{home_services}</ul>
 
     <h2 class="section__title">Where We Organize</h2>
-    <p class="home-more__lead">We organize homes across {SERVICE_AREA}, from San Clemente to San Diego. <a href="service-areas.html">See every city we serve</a>.</p>
+    <p class="home-more__lead">We organize homes across {SERVICE_AREA}. <a href="service-areas.html">See every city we serve</a>.</p>
     <p class="city__nearby">{home_cities}</p>
 
     <h2 class="section__title">Common Questions</h2>
@@ -434,8 +438,8 @@ def build_home():
                        {"@type": "AdministrativeArea", "name": "Orange County, CA"}],
         "sameAs": [h for h, _, _ in SOCIAL],
     }
-    head = (f'<script type="application/ld+json">{json.dumps(schema)}</script>\n'
-            f'<script type="application/ld+json">{json.dumps(faq_schema, ensure_ascii=False)}</script>\n'
+    head = (f'<script type="application/ld+json">{ld(schema)}</script>\n'
+            f'<script type="application/ld+json">{ld(faq_schema)}</script>\n'
             f'<link rel="preload" as="image" href="{IMAGES["home-hero"]}" fetchpriority="high" />\n')
     return page("index.html", "Balance Home Organizing | San Diego & Orange County Organizers",
                 f"Professional home organizers in San Marcos, CA, serving {SERVICE_AREA}. "
@@ -551,7 +555,7 @@ def build_about():
     <h2 class="section__title">What We Organize</h2>
     <ul class="service__list service__list--links">{"".join(f'<li><a href="services/{d["slug"]}.html">{e(SERVICE_EXTRA.get(d["slug"], {}).get("h1") or d["title"])}</a></li>' for d in SERVICE_PAGES)}</ul>
     <h2 class="section__title">Where We Organize</h2>
-    <p class="home-more__lead">We organize homes across {SERVICE_AREA}, from San Clemente to San Diego. <a href="service-areas.html">See every city we serve</a>.</p>
+    <p class="home-more__lead">We organize homes across {SERVICE_AREA}. <a href="service-areas.html">See every city we serve</a>.</p>
   </section>
 </div>
 
@@ -813,7 +817,7 @@ def build_city_pages():
             "mainEntity": [{"@type": "Question", "name": q,
                             "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq],
         }]
-        head = f'<script type="application/ld+json">{json.dumps(schema)}</script>\n'
+        head = f'<script type="application/ld+json">{ld(schema)}</script>\n'
         body = f"""<article class="service city">
   <header class="service__header">
     <h1>Home Organizers in {e(name)}, CA</h1>
@@ -866,8 +870,8 @@ def build_service_areas():
 
 {cta_band()}"""
     return page("service-areas.html", "Service Areas — Balance Home Organizing",
-                f"Balance Home Organizing serves {len(CITIES)} cities from San Clemente to San Diego, "
-                "across Orange County, San Diego County and Temecula. Find your city.",
+                f"Balance Home Organizing serves {len(CITIES)} cities across Orange County, "
+                "San Diego County and Temecula. Find your city and book a free virtual consultation.",
                 body, "")
 
 def build_consultation():

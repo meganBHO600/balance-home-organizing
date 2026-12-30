@@ -114,7 +114,7 @@ export default {
 function finish(res, url) {
   const h = new Headers(res.headers);
   const p = url.pathname;
-  if (res.status === 200) {
+  if (res.status === 200 || res.status === 304) {
     if (/^\/assets\/img\//.test(p) || p === '/favicon.ico' || p === '/apple-touch-icon.png') {
       h.set('cache-control', 'public, max-age=2592000');
     } else if (/^\/assets\/(?:css|js|icons)\//.test(p)) {
@@ -233,7 +233,7 @@ async function handle(request, env, ctx) {
     const tips = url.pathname.match(/^\/tips(?:\/(.*))?$/i);
     if (tips) {
       const rest = (tips[1] || '').replace(/\/+$/, '').replace(/\.html$/i, '');
-      const moved = RENAMED[rest.toLowerCase()] || rest;
+      const moved = RENAMED[rest.toLowerCase()] || rest.toLowerCase();
       url.pathname = moved ? `/blog/${moved}` : '/blog';
       return Response.redirect(url.toString(), 301);
     }

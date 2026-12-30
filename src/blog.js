@@ -52,6 +52,9 @@ function isoDay(ms) {
   return new Date(ms).toLocaleDateString('en-CA', { timeZone: SITE_TZ });
 }
 
+/** JSON that cannot close the <script> tag it sits in. */
+const safeJson = (x) => JSON.stringify(x).replace(/</g, '\\u003c');
+
 /** Google cuts titles at about 60 characters: keep a long post title whole and drop the business name. */
 export function fitTitle(title) {
   const full = `${title} — Balance Home Organizing`;
@@ -128,8 +131,8 @@ function postHead(post, origin) {
     `<meta property="og:url" content="${esc(url)}" />`,
     abs ? `<meta property="og:image" content="${esc(abs)}" />` : '',
     `<meta name="twitter:card" content="summary_large_image" />`,
-    `<script type="application/ld+json">${JSON.stringify(schema)}</script>`,
-    `<script type="application/ld+json">${JSON.stringify(crumbs)}</script>`,
+    `<script type="application/ld+json">${safeJson(schema)}</script>`,
+    `<script type="application/ld+json">${safeJson(crumbs)}</script>`,
   ].filter(Boolean).join('\n');
 }
 
